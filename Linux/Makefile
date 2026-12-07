@@ -28,6 +28,10 @@ items: gen-items.py
 
 build: items LaserGRBL.Wine.csproj
 	$(DOTNET) build LaserGRBL.Wine.csproj -c $(CONFIG)
+	# helper next to the app: it references LaserGRBL.exe, which the CLR only
+	# probes in the application base directory
+	$(DOTNET) build tools/SetGraphicMode/SetGraphicMode.csproj -c $(CONFIG) \
+		-p:AppOutputPath=$(CURDIR)/$(OUT) -p:OutputPath=$(CURDIR)/$(OUT)/
 
 run: build
 	CONFIG=$(CONFIG) WINEPREFIX=$(PREFIX) ./run.sh $(ARGS)

@@ -9,6 +9,11 @@ make appimage                       # -> dist/LaserGRBL-7.14.1-x86_64.AppImage
 ./dist/LaserGRBL-7.14.1-x86_64.AppImage
 ```
 
+The prefix is created with the **DIB** renderer (double-buffered OpenGL), because
+the FBO preview path made the *Import Raster Image* dialog stop reacting for one
+user while DIB kept working. Change it per run with `--graphics auto|gdi|dib|fbo`
+or permanently in **Settings → Graphic Mode**.
+
 For development:
 
 ```sh
@@ -53,6 +58,9 @@ is unaffected.
 | `usr/lib/lasergrbl/{run.sh,setup-prefix.sh,wine-mono-*.msi}` | launcher, prefix setup, wine-mono installer |
 | `usr/lib/wine/` | relocatable wine64-only **Wine 10.0** (Kron4ek build) |
 | `AppRun`, `usr/bin/lasergrbl`, `*.desktop`, icons | desktop integration |
+
+`bin/Release/net48/` also contains the tiny `SetGraphicMode.exe` helper, which
+`setup-prefix.sh` runs once to seed the renderer and `run.sh --graphics` reuses.
 
 `AppRun` puts the bundled wine first in `PATH`, points `WINEPREFIX` at
 `${XDG_DATA_HOME:-~/.local/share}/lasergrbl/prefix` and execs `run.sh`, so the
@@ -101,6 +109,7 @@ The user must be allowed to open the device: `sudo usermod -aG dialout $USER`
 | `run.sh` | port mapping + launch. |
 | `package-appimage.sh` | stages the AppDir and squashes the AppImage. |
 | `kill.sh` | terminates a stuck instance (`wineserver -k` on its prefix). |
+| `tools/SetGraphicMode` | helper the scripts use to write the renderer setting (`--graphics`, prefix default). |
 | `Makefile` | `build`, `run`, `prefix`, `appimage`, `clean`, `distclean`. |
 
 Dependencies: `dotnet-sdk-8.0`, `wine` (>= 10 for the 64-bit app; the AppImage

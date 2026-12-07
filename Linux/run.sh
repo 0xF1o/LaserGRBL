@@ -26,6 +26,7 @@ usage: $(basename "$0") [options] [lasergrbl args...]
                          or as the given COM port
   --no-port              do not touch the COM port mapping
   --setup                (re)create the Wine prefix and exit
+  --graphics MODE        renderer: auto | gdi (nogl) | dib (swgl) | fbo
   --prefix DIR           use another WINEPREFIX
   -h, --help             this text
 
@@ -59,6 +60,19 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--setup)
 		exec "$HERE/setup-prefix.sh"
+		;;
+	--graphics)
+		case ${2:-} in
+		auto) GRAPHICS=0 ;;
+		gdi | nogl) GRAPHICS=1 ;;
+		dib | swgl) GRAPHICS=2 ;;
+		fbo) GRAPHICS=3 ;;
+		*)
+			echo "error: --graphics expects auto|gdi|dib|fbo" >&2
+			exit 2
+			;;
+		esac
+		shift 2
 		;;
 	-h | --help)
 		usage
@@ -94,6 +108,19 @@ fi
 
 if [[ ! -d $WINEPREFIX/drive_c/windows ]]; then
 	"$HERE/setup-prefix.sh"
+fi
+
+if [[ -n ${GRAPHICS:-} ]]; then
+	helper=""
+	for cand in "$HERE"/bin/*/net48/SetGraphicMode.exe "$HERE/SetGraphicMode.exe"; do
+		[[ -f $cand ]] && helper=$cand && break
+	done
+	if [[ -n $helper ]]; then
+		echo ">> graphic mode -> $GRAPHICS"
+		wine "$helper" "$GRAPHICS" >/dev/null 2>&1 || true
+	else
+		echo "warning: SetGraphicMode.exe not found, ignoring --graphics" >&2
+	fi
 fi
 
 # --- serial port ------------------------------------------------------------
