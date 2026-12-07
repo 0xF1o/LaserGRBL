@@ -125,8 +125,19 @@ updater compares versions or shows a "new version" dialog; a `+linux.N` suffix
 is legal in AppImage filenames (and in SemVer/Debian-style package versions)
 but *not* in a .NET assembly version, which is why it stays package-only.
 
-Tag releases to match: `git tag -a v7.14.1+linux.12 -m "Linux build 12"` (or tag
-per release if you prefer `linux-12`).
+Because the number is derived from `HEAD`, the release artefact must be built
+from the **committed** tree — the counter of a build made with uncommitted
+changes still refers to the last commit:
+
+```
+git commit -am "..."        # or merge the release PR
+make appimage               # -> dist/LaserGRBL-<version>-x86_64.AppImage
+./version.sh                # must print the version in that filename
+git tag -a "v$(./version.sh)" -m "Linux build"
+```
+
+Tag releases to match, e.g. `git tag -a "v7.14.1+linux.13" -m "Linux build 13"`
+(or a simpler `linux-13` if you dislike `+` in tag names).
 
 If you'd rather have the app itself show a fork version, bump
 `AssemblyVersion` in `../LaserGRBL/AssemblyInfo.cs` (or add a build-time sed in
