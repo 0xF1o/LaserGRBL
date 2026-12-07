@@ -233,6 +233,8 @@ project than packaging.
 | UI looks blurry/wrong in some panels | native gdiplus missing: `winetricks gdiplus`. |
 | blank preview area | force the software renderer: `./run.sh nogl`. |
 | app does not start at all | `WINEDEBUG=+loaddll ./run.sh 2>&1 \| tail -50`. |
+| AppImage exits right after `>> creating 64-bit prefix …` | fixed: Wine cannot bootstrap into a prefix whose parent directory does not exist; `setup-prefix.sh` now does `mkdir -p "$WINEPREFIX"` first. |
+| *Issue detector: System sleep/hibernation detected* | harmless Wine artifact (the uptime counter Wine reports), the job itself is unaffected. |
 
 Logs: `~/.wine-lasergrbl/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt`
 (also written by the Windows build).

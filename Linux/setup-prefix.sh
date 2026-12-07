@@ -59,9 +59,18 @@ if [[ $force == 1 && -d $WINEPREFIX ]]; then
 fi
 
 # --- prefix -----------------------------------------------------------------
+# wine refuses to bootstrap into a directory that does not exist yet ("chdir to
+# <prefix>: No such file or directory"), e.g. a fresh
+# ~/.local/share/lasergrbl/prefix where the parent is missing too.
+mkdir -p "$WINEPREFIX"
+
 if [[ ! -d $WINEPREFIX/drive_c/windows ]]; then
 	echo ">> creating ${arch}-bit prefix $WINEPREFIX"
-	wineboot -i >/dev/null 2>&1
+	if ! wineboot -i >/dev/null 2>&1; then
+		echo "error: 'wineboot -i' failed for $WINEPREFIX" >&2
+		echo "       try: WINEDEBUG= wineboot -i" >&2
+		exit 1
+	fi
 fi
 
 # --- wine-mono (the .NET Framework replacement) -----------------------------

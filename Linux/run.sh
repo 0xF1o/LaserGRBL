@@ -68,7 +68,7 @@ while [[ $# -gt 0 ]]; do
 		shift 2
 		;;
 	--setup)
-		exec "$HERE/setup-prefix.sh" ${2:+"$2"}
+		exec "$HERE/setup-prefix.sh" "--win${LASERGRBL_ARCH:-32}"
 		;;
 	-h | --help)
 		usage
