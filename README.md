@@ -30,18 +30,19 @@ Do you like LaserGRBL? Support development with your donation!
 
 ### Running on Linux
 
-LaserGRBL is a Windows/.NET Framework application, but it can be built and run
-on Linux under Wine (32-bit prefix) without touching the Windows sources:
+LaserGRBL is a Windows/.NET Framework application, but it runs on Linux under
+Wine. `Linux/` builds it headlessly and packages it as a single-file,
+self-contained (Windows-free) **64-bit AppImage** — the 64-bit build is what
+unlocks centerline tracing:
 
 ```
 cd Linux
-make build
-./run.sh --port /dev/ttyUSB0
+make appimage
+./dist/LaserGRBL-7.14.1-x86_64.AppImage
 ```
 
-See [Linux/README.md](Linux/README.md) for dependencies, the Wine prefix setup
-(wine-mono + native gdiplus, as per the [FAQ](https://lasergrbl.com/faq/)) and
-known limitations.
+See [Linux/README.md](Linux/README.md) for the Wine/Wine-mono setup, serial
+port mapping and known limitations.
 
 ### Usage
 

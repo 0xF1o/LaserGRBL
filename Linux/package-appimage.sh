@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Build a 64-bit AppImage of LaserGRBL (Wine + wine-mono + the app in one file).
+# Build the 64-bit AppImage: LaserGRBL (PE32+) + Wine 10 + wine-mono in one file.
 #
-#   ./package-appimage.sh                # bundles Wine 10.0 (nothing to install)
-#   ./package-appimage.sh --system-wine  # small AppImage, uses the host's wine
-#   ./package-appimage.sh --no-mono      # wine-mono fetched on first start
+#   ./package-appimage.sh
 #
-# The AppImage is 64-bit because that is what the app's 64-bit-only features
-# (centerline tracing) need, and because a wine64-only prefix needs no
-# wine32:i386.
+# Everything is bundled, so the target machine needs nothing but a 64-bit Linux
+# (and libfuse2, or --appimage-extract-and-run).  No i386 packages, no
+# winetricks, no system wine.
 #
-# First start creates the prefix (~500 MB, wine-mono + winetricks gdiplus are
-# installed into it) under $XDG_DATA_HOME/lasergrbl, so the AppImage itself
-# stays read-only and reusable.
+# The prefix is created on first start under
+# ${XDG_DATA_HOME:-~/.local/share}/lasergrbl/prefix and reused afterwards, so
+# the AppImage itself stays read-only and can be replaced/moved freely.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -21,28 +19,19 @@ VERSION=$(sed -n 's/^\[assembly: AssemblyVersion ("\(.*\)")\].*/\1/p' ../LaserGR
 VERSION=${VERSION:-0.0.0}
 NAME=LaserGRBL-$VERSION-x86_64
 DIST=$HERE/dist
-BUILD=$DIST/appimage
-APPDIR=$BUILD/$NAME.AppDir
+APPDIR=$DIST/appimage/$NAME.AppDir
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/lasergrbl
-# Wine 10 is the minimum for the 64-bit build: Wine 9.0 crashes when
-# WaitCommEvent() is used from a 64-bit process (wine spawns its wait_for_event
-# worker with a NULL argument), and mono's System.IO.Ports - i.e. the app's
-# serial layer - calls exactly that.
+
+# Wine 10 is the minimum for the 64-bit build: in Wine 9 the WaitCommEvent()
+# worker thread is started with a NULL argument, and mono's System.IO.Ports -
+# i.e. the app's serial layer - calls exactly that.
 WINE_VERSION=${WINE_VERSION:-10.0}
 MONO_VERSION=${MONO_VERSION:-9.4.0}
 
-with_wine=1
-with_mono=1
 while [[ $# -gt 0 ]]; do
 	case $1 in
-	--system-wine) with_wine=0 ;;
-	--no-mono) with_mono=0 ;;
-	--wine-version)
-		WINE_VERSION=$2
-		shift
-		;;
 	-h | --help)
-		sed -n '2,13p' "$0"
+		sed -n '2,14p' "$0"
 		exit 0
 		;;
 	*)
@@ -50,7 +39,6 @@ while [[ $# -gt 0 ]]; do
 		exit 2
 		;;
 	esac
-	shift
 done
 
 mkdir -p "$CACHE" "$DIST"
@@ -62,9 +50,10 @@ fetch() { # fetch URL FILE
 	mv "$2.part" "$2"
 }
 
-# --- app (PE32+ / x64) ------------------------------------------------------
-echo ">> building 64-bit app"
-make -s build64 >/dev/null
+# --- app --------------------------------------------------------------------
+echo ">> building the 64-bit app"
+make -s build >/dev/null
+[[ -f bin/Release/net48/LaserGRBL.exe ]] || { echo "error: build produced nothing" >&2; exit 1; }
 
 # --- AppDir -----------------------------------------------------------------
 echo ">> staging $APPDIR"
@@ -73,42 +62,34 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib/lasergrbl" \
 	"$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 
 # same relative layout as this directory, so run.sh needs no changes
-mkdir -p "$APPDIR/usr/lib/lasergrbl/bin/x64/Release/net48"
-cp -a bin/x64/Release/net48/. "$APPDIR/usr/lib/lasergrbl/bin/x64/Release/net48/"
-rm -f "$APPDIR/usr/lib/lasergrbl/bin/x64/Release/net48"/*.pdb
+mkdir -p "$APPDIR/usr/lib/lasergrbl/bin/Release/net48"
+cp -a bin/Release/net48/. "$APPDIR/usr/lib/lasergrbl/bin/Release/net48/"
+rm -f "$APPDIR/usr/lib/lasergrbl/bin/Release/net48"/*.pdb
 cp run.sh setup-prefix.sh "$APPDIR/usr/lib/lasergrbl/"
 
-if [[ $with_mono == 1 ]]; then
-	msi=$(ls "${TMPDIR:-/tmp}"/wine-mono-*-x86.msi "$CACHE"/wine-mono-*-x86.msi 2>/dev/null | sort -V | tail -1 || true)
-	if [[ -z $msi ]]; then
-		msi=$CACHE/wine-mono-$MONO_VERSION-x86.msi
-		fetch "https://dl.winehq.org/wine/wine-mono/$MONO_VERSION/wine-mono-$MONO_VERSION-x86.msi" "$msi"
-	fi
-	echo ">> bundling wine-mono $(basename "$msi")"
-	cp "$msi" "$APPDIR/usr/lib/lasergrbl/"
-fi
+echo ">> bundling wine-mono $MONO_VERSION"
+msi=$CACHE/wine-mono-$MONO_VERSION-x86.msi
+fetch "https://dl.winehq.org/wine/wine-mono/$MONO_VERSION/wine-mono-$MONO_VERSION-x86.msi" "$msi"
+cp "$msi" "$APPDIR/usr/lib/lasergrbl/"
 
-# --- optional bundled Wine (wine64 only, no i386 needed) --------------------
-if [[ $with_wine == 1 ]]; then
-	tarball=$CACHE/wine-$WINE_VERSION-amd64.tar.xz
-	fetch "https://github.com/Kron4ek/Wine-Builds/releases/download/$WINE_VERSION/wine-$WINE_VERSION-amd64.tar.xz" "$tarball"
-	echo ">> unpacking bundled wine $WINE_VERSION"
-	mkdir -p "$APPDIR/usr/lib/wine"
-	tar -xf "$tarball" -C "$APPDIR/usr/lib/wine" --strip-components=1
-fi
+echo ">> bundling wine $WINE_VERSION"
+tarball=$CACHE/wine-$WINE_VERSION-amd64.tar.xz
+fetch "https://github.com/Kron4ek/Wine-Builds/releases/download/$WINE_VERSION/wine-$WINE_VERSION-amd64.tar.xz" "$tarball"
+mkdir -p "$APPDIR/usr/lib/wine"
+tar -xf "$tarball" -C "$APPDIR/usr/lib/wine" --strip-components=1
 
 # --- icon + desktop ---------------------------------------------------------
 python3 - "$HERE/../LaserGRBL/Grafica/LaserGrbl.ico" "$APPDIR" <<'PY'
 import sys
 from PIL import Image
 src, appdir = sys.argv[1], sys.argv[2]
-img = Image.open(src).convert("RGBA")
-img.resize((256, 256), Image.LANCZOS).save(f"{appdir}/usr/share/icons/hicolor/256x256/apps/lasergrbl.png")
-img.resize((256, 256), Image.LANCZOS).save(f"{appdir}/lasergrbl.png")
+img = Image.open(src).convert("RGBA").resize((256, 256), Image.LANCZOS)
+img.save(f"{appdir}/usr/share/icons/hicolor/256x256/apps/lasergrbl.png")
+img.save(f"{appdir}/lasergrbl.png")
 PY
 ln -s usr/share/icons/hicolor/256x256/apps/lasergrbl.png "$APPDIR/.DirIcon"
 
-cat >"$APPDIR/usr/share/applications/lasergrbl.desktop" <<'EOF'
+cat >"$APPDIR/usr/share/applications/lasergrbl.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=LaserGRBL
@@ -119,37 +100,33 @@ Icon=lasergrbl
 Terminal=false
 Categories=Graphics;Engineering;
 Keywords=laser;grbl;engraver;cnc;
-X-AppImage-Version=
+X-AppImage-Version=$VERSION
 EOF
 cp "$APPDIR/usr/share/applications/lasergrbl.desktop" "$APPDIR/lasergrbl.desktop"
-sed -i "s/^X-AppImage-Version=.*/X-AppImage-Version=$VERSION/" "$APPDIR/lasergrbl.desktop"
 
 cat >"$APPDIR/usr/bin/lasergrbl" <<'EOF'
 #!/bin/sh
 HERE=$(dirname "$(readlink -f "$0")")
-exec "$HERE/../lib/lasergrbl/run.sh" --win64 "$@"
+exec "$HERE/../lib/lasergrbl/run.sh" "$@"
 EOF
 chmod +x "$APPDIR/usr/bin/lasergrbl"
 
 cat >"$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
-# AppRun - entry point of the AppImage (no FUSE, no extraction).
+# AppRun - entry point of the AppImage (works without FUSE/extraction).
 HERE=$(dirname "$(readlink -f "$0")")
 
-# bundled wine (wine64 only, relocatable Kron4ek build); falls back to the host
-if [ -x "$HERE/usr/lib/wine/bin/wine" ]; then
-	export PATH="$HERE/usr/lib/wine/bin:$PATH"
-	export WINELOADER="$HERE/usr/lib/wine/bin/wine"
-	export WINEDLLPATH="$HERE/usr/lib/wine/lib/wine"
-	export LD_LIBRARY_PATH="$HERE/usr/lib/wine/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-fi
+# bundled wine (relocatable, wine64-only build)
+export PATH="$HERE/usr/lib/wine/bin:$PATH"
+export WINELOADER="$HERE/usr/lib/wine/bin/wine"
+export LD_LIBRARY_PATH="$HERE/usr/lib/wine/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-# per-user data: prefix + settings live outside the (read-only) AppImage
-export LASERGRBL_ARCH=64
+# prefix + settings live outside the (read-only) image
+export WINEARCH=win64
 export WINEPREFIX="${WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/lasergrbl/prefix}"
 export WINEDEBUG="${WINEDEBUG:--all}"
 
-exec "$HERE/usr/lib/lasergrbl/run.sh" --win64 "$@"
+exec "$HERE/usr/lib/lasergrbl/run.sh" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
@@ -172,14 +149,12 @@ if ! "$tool" --version >/dev/null 2>&1; then
 else
 	ARCH=x86_64 "$tool" "$APPDIR" "$out"
 fi
-
 [[ -s $out ]] || { echo "error: appimagetool failed to produce $out" >&2; exit 1; }
 chmod +x "$out"
 
 # --- smoke test -------------------------------------------------------------
 echo ">> smoke test"
-if timeout -k 5 120 "$out" --appimage-extract-and-run --help >/tmp/lasergrbl-appimage-test.log 2>&1 ||
-	timeout -k 5 120 "$out" --help >>/tmp/lasergrbl-appimage-test.log 2>&1; then
+if timeout -k 5 180 "$out" --appimage-extract-and-run --help >/tmp/lasergrbl-appimage-test.log 2>&1; then
 	echo "   ok: launcher answers --help"
 else
 	echo "   warning: smoke test failed, see /tmp/lasergrbl-appimage-test.log" >&2
@@ -188,5 +163,5 @@ fi
 echo
 echo "done:"
 ls -lh "$out"
-echo "  $out                 # run it (needs FUSE2, or --appimage-extract-and-run)"
-echo "  first start creates ${WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/lasergrbl/prefix}"
+echo "  $out"
+echo "  first start creates ${XDG_DATA_HOME:-$HOME/.local/share}/lasergrbl/prefix"
