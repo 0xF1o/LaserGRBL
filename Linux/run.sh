@@ -141,7 +141,8 @@ app_pid=$!
 # COMx is resolved when LaserGRBL opens the port, not at startup.
 if [[ -n $PORT_DEV ]]; then
 	for _ in $(seq 1 120); do
-		pgrep -x "$(basename "$APP")" >/dev/null 2>&1 && break
+		# wine rewrites argv[0] to the Windows path, so match on that
+		pgrep -f "net48/LaserGRBL.exe" >/dev/null 2>&1 && break
 		sleep 0.5
 	done
 	map_port

@@ -135,24 +135,36 @@ Not working under Wine:
 | AppImage exits right after `>> creating 64-bit prefix …` | fixed in `setup-prefix.sh` (`mkdir -p` before `wineboot`); if it still happens run it manually with `WINEDEBUG=`. |
 | blank/black preview | `./LaserGRBL-*.AppImage nogl` (GDI renderer). |
 | nothing at all | `WINEDEBUG=+loaddll ./LaserGRBL-*.AppImage 2>&1 \| tail -50`. |
-| window frozen / cannot close (e.g. after importing a raster image) | `./kill.sh` (AppImage prefix) or `./kill.sh --prefix ~/.wine-lasergrbl64` (dev). It runs `wineserver -k` with the wineserver of the *running* instance, then falls back to signals. Check `top` first: a big raster import legitimately takes minutes at ~100% CPU, a small image doing the same is a spin — see below. |
+| window frozen / cannot close | `./kill.sh` (AppImage prefix) or `./kill.sh --prefix ~/.wine-lasergrbl64` (dev). It runs `wineserver -k` with the wineserver of the *running* instance, then falls back to `TERM`/`KILL` on the PE process (matched by `argv[0]`, so it never hits your shell). |
 | *Issue detector: System sleep/hibernation detected* | harmless Wine artifact. |
 
 Logs: `<prefix>/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt`.
 
 ## Known issue: raster import freeze
 
-Observed once: loading a 226x94 PNG (6 KB) left the UI unresponsive with the
-main thread spinning at ~75% CPU for minutes, so it is a loop, not slow image
-processing. Killing works (`./kill.sh`). If it reproduces, try `nogl` first to
-rule out the OpenGL preview repaint path:
+Reported once: after opening a raster image the window stopped reacting (the
+same image imported fine in the old 32-bit build). Investigation so far:
+
+* not reproducible from "open the file": with the 64-bit AppImage the **Import
+  Raster Image** dialog opens and paints correctly in all three renderers
+  (`AUTO`/FBO, `nogl`/GDI and `swgl`/DIB) and the process sits at ~13% CPU, so
+  the message loop is alive;
+* GDI+ is not the problem: loading that PNG and running lock-bits, bicubic
+  rescale and a `ColorMatrix` pass under the bundled Wine 10 completes normally;
+* the freeze therefore starts at a later step (pressing *Next* / generating the
+  job) or was a one-off.
+
+If it happens again, please note **which window** is stuck (main window or the
+import dialog), whether the *Next* button was involved, and grab the CPU state:
 
 ```
-./LaserGRBL-7.14.1-x86_64.AppImage nogl
+top -b -n1 -p "$(pgrep -f 'net48.LaserGRBL.exe' | head -1)"
+tail -5 ~/.local/share/lasergrbl/prefix/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt
 ```
 
-A Wine-side stack needs ptrace: `sudo sysctl kernel.yama.ptrace_scope=0` then
-`gdb -p $(pgrep -f LaserGRBL.exe) -batch -ex 'thread apply all bt'`.
+Then kill it with `./kill.sh` (see below). Workarounds worth trying: switch the
+renderer in **Settings → Graphic Mode** (`GDI` / `DIB` / `FBO`), which is
+persisted in the prefix, or start with `nogl` / `swgl`.
 
 ## Disk usage
 
