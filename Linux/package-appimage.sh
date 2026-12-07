@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a 64-bit AppImage of LaserGRBL (Wine + wine-mono + the app in one file).
 #
-#   ./package-appimage.sh                # bundles Wine 9.0 (nothing to install)
+#   ./package-appimage.sh                # bundles Wine 10.0 (nothing to install)
 #   ./package-appimage.sh --system-wine  # small AppImage, uses the host's wine
 #   ./package-appimage.sh --no-mono      # wine-mono fetched on first start
 #
@@ -24,7 +24,11 @@ DIST=$HERE/dist
 BUILD=$DIST/appimage
 APPDIR=$BUILD/$NAME.AppDir
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/lasergrbl
-WINE_VERSION=${WINE_VERSION:-9.0}
+# Wine 10 is the minimum for the 64-bit build: Wine 9.0 crashes when
+# WaitCommEvent() is used from a 64-bit process (wine spawns its wait_for_event
+# worker with a NULL argument), and mono's System.IO.Ports - i.e. the app's
+# serial layer - calls exactly that.
+WINE_VERSION=${WINE_VERSION:-10.0}
 MONO_VERSION=${MONO_VERSION:-9.4.0}
 
 with_wine=1

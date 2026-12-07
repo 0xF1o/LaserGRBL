@@ -147,6 +147,16 @@ make build64                      # PE32+ -> bin/x64/Release/net48/
 ./run.sh --win64 --port /dev/ttyUSB0
 ```
 
+**Wine >= 10 is required for the 64-bit build.** Wine 9.0 has a bug in
+`dlls/ntdll/unix/serial.c`: `WaitCommEvent()` from a 64-bit process makes Wine
+start its `wait_for_event` worker thread with a NULL argument, and the app dies
+with `page fault on read access to 0x0 ... in ntdll.so wait_for_event`. Mono's
+`System.IO.Ports` (the `UsbSerial`/`UsbSerial2` wrappers) calls `WaitCommEvent`,
+so **every** 64-bit connection attempt crashes on Wine 9.0, while a 12-line
+`WaitCommEvent` reproducer crashes just the same. Wine 10.0 returns
+`ERROR_IO_PENDING` instead and mono's serial works. The 32-bit build is not
+affected.
+
 `run.sh`/`setup-prefix.sh` pick the prefix and the assembly to match the arch
 (`bin/x86/...` vs `bin/x64/...`), and `LASERGRBL_ARCH=64` is equivalent to
 `--win64`. The 32-bit build remains the default for development.
@@ -182,14 +192,14 @@ lasergrbl                     # or ./run.sh --port /dev/ttyUSB0
 ### AppImage (64-bit)
 
 ```
-./package-appimage.sh                 # 198 MB: bundles Wine 9.0 + wine-mono
+./package-appimage.sh                 # 198 MB: bundles Wine 10.0 + wine-mono
 ./package-appimage.sh --system-wine   #  87 MB: uses the host's wine
 ./package-appimage.sh --no-mono       # wine-mono downloaded on first start
 ```
 
 The result is `dist/LaserGRBL-7.14.1-x86_64.AppImage`, a single file with the
 PE32+ app, `run.sh`, `setup-prefix.sh` and (by default) a relocatable
-**wine64-only** Wine 9.0 build from [Kron4ek's Wine-Builds](https://github.com/Kron4ek/Wine-Builds)
+**wine64-only** Wine 10.0 build from [Kron4ek's Wine-Builds](https://github.com/Kron4ek/Wine-Builds)
 plus the wine-mono installer. A `win64` prefix needs no i386 packages, so the
 bundled variant runs on a machine with nothing installed:
 
@@ -227,6 +237,7 @@ project than packaging.
 
 | symptom | cause / fix |
 | --- | --- |
+| 64-bit build: hard crash right after `Open COM10 … (UsbSerial)` with `page fault on read access to 0x0 … ntdll.so wait_for_event` | Wine < 10 bug in `WaitCommEvent` for 64-bit processes. Use Wine >= 10 (the AppImage bundles 10.0), or the 32-bit build. |
 | *Couldn't get first exception… No backtrace available* | mono died in JIT code, usually right after `IOException: Invalid handle` from the serial layer. Check `readlink $WINEPREFIX/dosdevices/com10`; see *Serial ports*. |
 | `System.IO.IOException: Invalid handle` in the log | `COMx` points at a nonexistent `/dev/ttyS*`. Re-run `./run.sh --port /dev/ttyUSB0`. |
 | *it looks like wine32 is missing* | install `wine32:i386` and use `WINEARCH=win32`. |
