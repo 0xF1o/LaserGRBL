@@ -135,6 +135,22 @@ Not working / not supported inside Wine:
 * Anything relying on the Windows shell (driver install button, update
   downloader) will fail or be a no-op.
 
+## 64-bit build (`--win64`)
+
+The app has features that only exist in the 64-bit build (centerline tracing),
+and a 64-bit Wine needs **no `wine32:i386`, no i386 multiarch and no native
+gdiplus** — a plain `wine64` creates a `win64` prefix on its own.
+
+```
+make build64                      # PE32+ -> bin/x64/Release/net48/
+./setup-prefix.sh --win64         # prefix at ~/.wine-lasergrbl64
+./run.sh --win64 --port /dev/ttyUSB0
+```
+
+`run.sh`/`setup-prefix.sh` pick the prefix and the assembly to match the arch
+(`bin/x86/...` vs `bin/x64/...`), and `LASERGRBL_ARCH=64` is equivalent to
+`--win64`. The 32-bit build remains the default for development.
+
 ## Packaging / distribution
 
 ```
@@ -162,6 +178,32 @@ lasergrbl                     # or ./run.sh --port /dev/ttyUSB0
   no `--port` is given; `--no-port` disables that.
 * `gdiplus.dll` itself is **not** redistributed: it comes from a Windows
   Update package, so `winetricks gdiplus` fetches it at setup time.
+
+### AppImage (64-bit)
+
+```
+./package-appimage.sh                 # 198 MB: bundles Wine 9.0 + wine-mono
+./package-appimage.sh --system-wine   #  87 MB: uses the host's wine
+./package-appimage.sh --no-mono       # wine-mono downloaded on first start
+```
+
+The result is `dist/LaserGRBL-7.14.1-x86_64.AppImage`, a single file with the
+PE32+ app, `run.sh`, `setup-prefix.sh` and (by default) a relocatable
+**wine64-only** Wine 9.0 build from [Kron4ek's Wine-Builds](https://github.com/Kron4ek/Wine-Builds)
+plus the wine-mono installer. A `win64` prefix needs no i386 packages, so the
+bundled variant runs on a machine with nothing installed:
+
+```
+./LaserGRBL-7.14.1-x86_64.AppImage                 # needs libfuse2
+./LaserGRBL-7.14.1-x86_64.AppImage --appimage-extract-and-run   # or without FUSE
+```
+
+Layout inside the image: `usr/lib/wine` (bundled wine), `usr/lib/lasergrbl`
+(app + scripts + `wine-mono-*.msi`), `AppRun` wires `PATH`/`WINELOADER` to the
+bundled wine and points `WINEPREFIX` at
+`${XDG_DATA_HOME:-~/.local/share}/lasergrbl/prefix`, so the first start creates
+the prefix outside the (read-only) image and later starts reuse it.
+`--port`/`--no-port` are forwarded to `run.sh` unchanged.
 
 ### Why a tarball, and what the alternatives cost
 
@@ -205,3 +247,4 @@ Logs: `~/.wine-lasergrbl/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlo
 | `run.sh` | port mapping + launch |
 | `Makefile` | `build`, `run`, `prefix`, `clean`, `distclean` |
 | `package.sh` | portable `tar.xz` + `install.sh` for distribution |
+| `package-appimage.sh` | single-file 64-bit AppImage (optionally with bundled Wine) |

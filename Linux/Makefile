@@ -11,14 +11,15 @@
 
 CONFIG  ?= Release
 PREFIX  ?= $(HOME)/.wine-lasergrbl
-OUT     := bin/$(CONFIG)/net48
+OUT     := bin/x86/$(CONFIG)/net48
 APP     := $(OUT)/LaserGRBL.exe
+OUT64   := bin/x64/$(CONFIG)/net48
 DOTNET  ?= dotnet
 
 export WINEPREFIX := $(PREFIX)
 export WINEARCH    := win32
 
-.PHONY: all build run prefix items clean distclean
+.PHONY: all build build64 run prefix items clean distclean
 
 all: build
 
@@ -27,7 +28,13 @@ items: gen-items.py
 	python3 gen-items.py
 
 build: items LaserGRBL.Wine.csproj
-	$(DOTNET) build LaserGRBL.Wine.csproj -c $(CONFIG)
+	$(DOTNET) build LaserGRBL.Wine.csproj -c $(CONFIG) -p:OutputPath=$(OUT)/
+
+# PE32+ / 64-bit build: needed for the 32-bit-only limitations (centerline
+# tracing) and for the wine64-only AppImage.
+build64: items LaserGRBL.Wine.csproj
+	$(DOTNET) build LaserGRBL.Wine.csproj -c $(CONFIG) -p:PlatformTarget=x64 \
+		-p:BaseIntermediateOutputPath=obj/x64/ -p:OutputPath=$(OUT64)/
 
 run: build
 	CONFIG=$(CONFIG) WINEARCH=win32 WINEPREFIX=$(PREFIX) ./run.sh $(ARGS)

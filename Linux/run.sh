@@ -4,6 +4,8 @@
 #   ./run.sh                          # start the app
 #   ./run.sh --port /dev/ttyUSB0      # map a USB serial adapter to COM10
 #   ./run.sh --port /dev/ttyUSB0:COM5 # ... or to a specific port
+#   ./run.sh --win64                  # 64-bit prefix + PE32+ build (needed for
+#                                     # centerline tracing)
 #   ./run.sh nogl                     # extra args go to LaserGRBL
 #
 # Env: WINEPREFIX (default ~/.wine-lasergrbl), WINE_MONO_VERSION,
@@ -12,10 +14,8 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CONFIG=${CONFIG:-Release}
-APP=$HERE/bin/$CONFIG/net48/LaserGRBL.exe
+ART=${ART:-$( [ "${LASERGRBL_ARCH:-32}" = 64 ] && echo x64 || echo x86 )}
 
-export WINEPREFIX=${WINEPREFIX:-$HOME/.wine-lasergrbl}
-export WINEARCH=win32
 export WINEDEBUG=${WINEDEBUG:--all}
 
 usage() {
@@ -25,6 +25,8 @@ usage: $(basename "$0") [options] [lasergrbl args...]
   --port DEVICE[:COMn]   expose a serial device (e.g. /dev/ttyUSB0) as COM10,
                          or as the given COM port
   --no-port              do not touch the COM port mapping
+  --win64                use the 64-bit prefix and the PE32+ build (default:
+                         the 32-bit one; env LASERGRBL_ARCH=64 also works)
   --setup                (re)create the Wine prefix and exit
   --prefix DIR           use another WINEPREFIX
   -h, --help             this text
@@ -47,6 +49,14 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--no-port)
 		no_port=1
+		shift
+		;;
+	--win64)
+		LASERGRBL_ARCH=64
+		shift
+		;;
+	--win32)
+		LASERGRBL_ARCH=32
 		shift
 		;;
 	--port=*)
@@ -85,6 +95,19 @@ if [[ -z $PORT_DEV && $no_port == 0 ]]; then
 	done
 fi
 
+export LASERGRBL_ARCH=${LASERGRBL_ARCH:-32}
+if [[ $LASERGRBL_ARCH == 64 ]]; then
+	WINEARCH=win64
+	ART=x64
+	export WINEPREFIX=${WINEPREFIX:-$HOME/.wine-lasergrbl64}
+else
+	WINEARCH=win32
+	ART=x86
+	export WINEPREFIX=${WINEPREFIX:-$HOME/.wine-lasergrbl}
+fi
+export WINEARCH
+APP=${LASERGRBL_APP:-$HERE/bin/$ART/$CONFIG/net48/LaserGRBL.exe}
+
 if [[ -n $PORT_DEV && $PORT_DEV == *:* ]]; then
 	PORT_NAME=${PORT_DEV##*:}
 	PORT_DEV=${PORT_DEV%%:*}
@@ -103,7 +126,7 @@ if [[ ! -f $APP ]]; then
 fi
 
 if [[ ! -d $WINEPREFIX/drive_c/windows ]]; then
-	"$HERE/setup-prefix.sh"
+	"$HERE/setup-prefix.sh" "--win$LASERGRBL_ARCH"
 fi
 
 # --- serial port ------------------------------------------------------------
