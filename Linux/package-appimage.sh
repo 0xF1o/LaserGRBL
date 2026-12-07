@@ -15,8 +15,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$HERE"
 
-VERSION=$(sed -n 's/^\[assembly: AssemblyVersion ("\(.*\)")\].*/\1/p' ../LaserGRBL/AssemblyInfo.cs | head -1)
-VERSION=${VERSION:-0.0.0}
+VERSION=$(./version.sh)
 NAME=LaserGRBL-$VERSION-x86_64
 DIST=$HERE/dist
 APPDIR=$DIST/appimage/$NAME.AppDir

@@ -19,6 +19,9 @@ export WINEPREFIX := $(PREFIX)
 export WINEARCH    := win64
 
 PATCHES := $(sort $(wildcard patches/*.patch))
+# Package version: <upstream AssemblyVersion>+linux.<our commits> - the assembly
+# version itself is left untouched (see version.sh and README "Versioning").
+VERSION := $(shell ./version.sh)
 
 .PHONY: all build run prefix appimage items prepare unpatch clean distclean
 
@@ -28,6 +31,7 @@ all: build
 # working tree here, and only for the duration of a build.  `make unpatch`
 # (or `git checkout -- ../LaserGRBL`) reverts them.
 prepare:
+	@echo ">> version $(VERSION)"
 	@if git -C .. rev-parse --show-toplevel >/dev/null 2>&1; then \
 		for p in $(PATCHES); do \
 			if git -C .. apply --check --reverse "$(CURDIR)/$$p" >/dev/null 2>&1; then \
