@@ -100,6 +100,7 @@ The user must be allowed to open the device: `sudo usermod -aG dialout $USER`
 | `setup-prefix.sh` | `WINEARCH=win64` prefix + wine-mono (from a bundled `.msi` when present), then primes the prefix once. |
 | `run.sh` | port mapping + launch. |
 | `package-appimage.sh` | stages the AppDir and squashes the AppImage. |
+| `kill.sh` | terminates a stuck instance (`wineserver -k` on its prefix). |
 | `Makefile` | `build`, `run`, `prefix`, `appimage`, `clean`, `distclean`. |
 
 Dependencies: `dotnet-sdk-8.0`, `wine` (>= 10 for the 64-bit app; the AppImage
@@ -134,9 +135,24 @@ Not working under Wine:
 | AppImage exits right after `>> creating 64-bit prefix …` | fixed in `setup-prefix.sh` (`mkdir -p` before `wineboot`); if it still happens run it manually with `WINEDEBUG=`. |
 | blank/black preview | `./LaserGRBL-*.AppImage nogl` (GDI renderer). |
 | nothing at all | `WINEDEBUG=+loaddll ./LaserGRBL-*.AppImage 2>&1 \| tail -50`. |
+| window frozen / cannot close (e.g. after importing a raster image) | `./kill.sh` (AppImage prefix) or `./kill.sh --prefix ~/.wine-lasergrbl64` (dev). It runs `wineserver -k` with the wineserver of the *running* instance, then falls back to signals. Check `top` first: a big raster import legitimately takes minutes at ~100% CPU, a small image doing the same is a spin — see below. |
 | *Issue detector: System sleep/hibernation detected* | harmless Wine artifact. |
 
 Logs: `<prefix>/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt`.
+
+## Known issue: raster import freeze
+
+Observed once: loading a 226x94 PNG (6 KB) left the UI unresponsive with the
+main thread spinning at ~75% CPU for minutes, so it is a loop, not slow image
+processing. Killing works (`./kill.sh`). If it reproduces, try `nogl` first to
+rule out the OpenGL preview repaint path:
+
+```
+./LaserGRBL-7.14.1-x86_64.AppImage nogl
+```
+
+A Wine-side stack needs ptrace: `sudo sysctl kernel.yama.ptrace_scope=0` then
+`gdb -p $(pgrep -f LaserGRBL.exe) -batch -ex 'thread apply all bt'`.
 
 ## Disk usage
 
