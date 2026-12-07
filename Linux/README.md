@@ -20,7 +20,11 @@ make                                # = make appimage
 ./dist/LaserGRBL-*-x86_64.AppImage # or: make run
 ```
 
-`make appimage` produces `dist/LaserGRBL-<version>+linux.<n>-x86_64.AppImage`.
+`make appimage` produces `dist/LaserGRBL-<version>+linux.<n>-x86_64.AppImage`
+and, from the same build, `dist/LaserGRBL-<assembly version>+net48.<n>-win64.zip`
+(e.g. `LaserGRBL-7.14.1+net48.20-win64.zip`) for Windows users. The Windows
+archive uses `<assembly version>+net48.<n>` instead of the fork's
+`+linux.<n>` package version.
 
 The prefix is created with the **AUTO** renderer, which selects FBO on the
 Mesa/Intel setup we test on. DIB (`--graphics dib`) was observed to render the
@@ -88,6 +92,23 @@ image stays read-only:
 
 No FUSE2? Use `./LaserGRBL-*.AppImage --appimage-extract-and-run`.
 
+## Windows build
+
+The Linux build compiles the same `net48`/x64 PE that runs on Windows, so
+packaging always emits both artefacts:
+
+| artefact | for |
+| --- | --- |
+| `dist/LaserGRBL-<version>-x86_64.AppImage` | Linux, bundles Wine 10 + wine-mono |
+| `dist/LaserGRBL-<assembly version>+net48.<n>-win64.zip` | Windows x64, requires .NET Framework 4.8 |
+
+The zip contains the app, config, satellite translations, `Autotrace/`,
+`Firmware/`, `Driver/`, `Sound/`, the data files and the required
+`System.*.dll` dependencies. It excludes `SetGraphicMode.*` (Linux helper),
+`*.pdb`, and includes a `VERSION.txt` with the fork version and source commit.
+The version string is the same as the AppImage so mismatched artifacts are
+obvious.
+
 ## Serial ports
 
 LaserGRBL talks to the board through `System.IO.Ports` → Wine's serial layer.
@@ -122,7 +143,8 @@ identifies itself in the *package* version and leaves the assembly version
 alone:
 
 ```
-package version:  7.14.1+linux.12      <- LaserGRBL-7.14.1+linux.12-x86_64.AppImage
+package version:  7.14.1+linux.20      <- LaserGRBL-7.14.1+linux.20-x86_64.AppImage
+windows version:  7.14.1+net48.20      <- LaserGRBL-7.14.1+net48.20-win64.zip
 assembly version: 7.14.1               <- what the app shows (log, splash, crash reports)
 ```
 
@@ -175,7 +197,7 @@ a `+suffix` would be invisible in the UI.
 | `gen-items.py` | writes `items.props` from `../LaserGRBL/LaserGRBL.csproj`. That project lists all 748 `.cs` / 434 `.resx` files explicitly and a few `.cs` files on disk are deliberately *not* compiled, so globbing would not reproduce the Windows build. `Link` metadata keeps the embedded-resource names (two converters share a resx name) and the output layout. |
 | `setup-prefix.sh` | `WINEARCH=win64` prefix + wine-mono (from a bundled `.msi` when present), then primes the prefix once. |
 | `run.sh` | port mapping + launch. |
-| `package-appimage.sh` | stages the AppDir and squashes the AppImage. |
+| `package-appimage.sh` | builds both artefacts: stages/squashes the AppImage and writes the Windows zip. |
 | `kill.sh` | terminates a stuck instance (`wineserver -k` on its prefix). |
 | `tools/SetGraphicMode` | helper the scripts use to write the renderer setting (`--graphics`, prefix default). |
 | `tools/wprobe` | dev helper to inspect/drive the running app from inside Wine (`list`, `children`, `click`, `hung`, `close`). |

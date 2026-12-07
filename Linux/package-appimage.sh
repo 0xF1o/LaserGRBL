@@ -151,6 +151,35 @@ fi
 [[ -s $out ]] || { echo "error: appimagetool failed to produce $out" >&2; exit 1; }
 chmod +x "$out"
 
+# --- Windows zip ------------------------------------------------------------
+# The same net48/x64 PE runs on Windows with .NET Framework 4.x.  Ship the build
+# output, minus the Linux-only helper and debug symbols, with a version marker.
+winbuild=$(printf '%s' "$VERSION" | sed 's/+linux\.\([0-9][0-9]*\)$/+net48.\1/')
+winzip=$DIST/LaserGRBL-$winbuild-win64.zip
+echo ">> packaging $winzip"
+rm -f "$winzip"
+commit=$(git -C "$HERE/.." rev-parse --short HEAD 2>/dev/null || echo unknown)
+python3 - "$HERE/bin/Release/net48" "$winzip" "$VERSION" "$winbuild" "$commit" <<'PY'
+import os, sys, zipfile
+root, out, version, winbuild, commit = sys.argv[1:6]
+skip = {"LaserGRBL.pdb", "SetGraphicMode.exe", "SetGraphicMode.exe.config", "SetGraphicMode.pdb"}
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for name in sorted(filenames):
+            rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
+            if rel in skip or rel.endswith(".pdb") or rel.startswith("harness"):
+                continue
+            z.write(os.path.join(dirpath, name), rel)
+    z.writestr("VERSION.txt",
+               "LaserGRBL %s (Windows x64, .NET Framework 4.8)\n"
+               "Fork build: %s\nSource version: %s\nSource commit: %s\n"
+               "Requires .NET Framework 4.8\n"
+               % (winbuild.split("+")[0], winbuild, version, commit))
+print("wrote", out)
+PY
+[[ -s $winzip ]] || { echo "error: failed to produce $winzip" >&2; exit 1; }
+
 # --- smoke test -------------------------------------------------------------
 echo ">> smoke test"
 if timeout -k 5 180 "$out" --appimage-extract-and-run --help >/tmp/lasergrbl-appimage-test.log 2>&1; then
@@ -161,6 +190,7 @@ fi
 
 echo
 echo "done:"
-ls -lh "$out"
+ls -lh "$out" "$winzip"
 echo "  $out"
+echo "  $winzip"
 echo "  first start creates ${XDG_DATA_HOME:-$HOME/.local/share}/lasergrbl/prefix"
