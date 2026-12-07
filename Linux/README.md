@@ -143,8 +143,16 @@ make appimage               # -> dist/LaserGRBL-<version>-x86_64.AppImage
 git tag -a "v$(./version.sh)" -m "Linux build"
 ```
 
-Tag releases to match, e.g. `git tag -a "v7.14.1+linux.13" -m "Linux build 13"`
-(or a simpler `linux-13` if you dislike `+` in tag names).
+Tag releases to match, but use `-linux.<n>` in the **tag** instead of `+` (a `+`
+is percent-encoded in GitHub URLs: `/releases/tag/v7.14.1%2Blinux.13`):
+
+```
+V=$(./version.sh)                       # 7.14.1+linux.17
+git tag -a "v${V/+linux/-linux}" -m "Linux build ${V#*linux.}"
+git push fork "v${V/+linux/-linux}"
+gh release create "v${V/+linux/-linux}" dist/LaserGRBL-$V-x86_64.AppImage \
+    dist/LaserGRBL-$V-x86_64.AppImage.sha256 --repo 0xF1o/LaserGRBL-linux
+```
 
 If you'd rather have the app itself show a fork version, bump
 `AssemblyVersion` in `../LaserGRBL/AssemblyInfo.cs` (or add a build-time sed in
