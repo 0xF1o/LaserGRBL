@@ -233,6 +233,31 @@ pragmatic route). The only way to drop Wine from the dependency list is to
 finish the native Avalonia port (`../LaserGRBL.Linux`), which is a much larger
 project than packaging.
 
+## Disk usage
+
+The heavy parts are per-user Wine data, not this repository:
+
+| what | size | can it go? |
+| --- | --- | --- |
+| `~/.local/share/lasergrbl/prefix` | ~750 MB | the AppImage's win64 prefix (wine-mono inside). Deleting it costs one slow first start; it is recreated from the bundled `.msi`. |
+| `~/.wine-lasergrbl` / `~/.wine-lasergrbl64` | ~900 MB each | dev prefixes made by `setup-prefix.sh`. Only needed for `./run.sh`; the AppImage does not use them. Note the 64-bit dev prefix needs Wine >= 10 installed. |
+| `~/.cache/winetricks` | ~540 MB | only used by `winetricks gdiplus` for the 32-bit prefix; re-downloadable. |
+| `~/.cache/lasergrbl` | ~80 MB | cached Wine tarball + `appimagetool`, re-downloadable on the next `package-appimage.sh`. |
+| `dist/appimage/` | ~900 MB | staging AppDir, recreated by `package-appimage.sh`. |
+| `dist/*.tar.xz`, `dist/*.AppImage` | 84 MB / 215 MB | the deliverables; the tar.xz is the 32-bit-friendly one. |
+| `bin/`, `obj/`, `packages/` | ~250 MB | build output + NuGet cache; `make clean` / `make distclean`. |
+
+Useful commands:
+
+```
+rm -rf ~/.local/share/lasergrbl/prefix ~/.wine-lasergrbl64   # prefixes
+rm -rf ~/.cache/winetricks dist/appimage                     # caches/staging
+make distclean                                               # bin obj packages + dev prefix
+# a running AppImage leaves its extraction behind only with
+# --appimage-extract-and-run; a normal run uses a throw-away FUSE mount
+rm -rf /tmp/appimage_extracted_*
+```
+
 ## Troubleshooting
 
 | symptom | cause / fix |

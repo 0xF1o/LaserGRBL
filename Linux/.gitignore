@@ -3,3 +3,4 @@ obj/
 packages/
 items.props
 dist/
+dist/LaserGRBL-*/
