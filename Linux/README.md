@@ -178,6 +178,17 @@ build also works with Wine's builtin gdiplus, no Microsoft DLL needed. The
 upstream tree stays untouched in git - `make build` applies the patch and
 `make unpatch` reverts it.
 
+### Does this change the Windows build?
+
+No. On Windows `ImageAttributes.SetThreshold()` works, so the `try` branch runs
+the original code path unchanged, and `ThresholdInPlace()` is unreachable dead
+code; the only real differences are that the `ImageAttributes` object is now
+disposed and that `apply == false` no longer touches it at all (same pixels,
+fewer calls). And a Windows/Visual Studio build never sees the patch anyway:
+it lives in `Linux/patches/` and is applied to the working tree only while
+`make build` runs (`make unpatch`, or `git checkout -- ../LaserGRBL`, reverts
+it - the patch is also a candidate for an upstream PR).
+
 ## Disk usage
 
 Per-user Wine data dominates; the repository only holds the build (~210 MB
