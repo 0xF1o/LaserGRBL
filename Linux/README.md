@@ -3,10 +3,17 @@
 Runs the **unmodified** upstream WinForms LaserGRBL on Linux, as a single-file
 AppImage.
 
+Prebuilt artefacts (this fork is
+[0xF1o/LaserGRBL-linux](https://github.com/0xF1o/LaserGRBL-linux)):
+
+```
+https://github.com/0xF1o/LaserGRBL-linux/releases
+```
+
 ```sh
 cd Linux
-make appimage                       # -> dist/LaserGRBL-7.14.1-x86_64.AppImage
-./dist/LaserGRBL-7.14.1-x86_64.AppImage
+make appimage                       # -> dist/LaserGRBL-<version>+linux.<n>-x86_64.AppImage
+./dist/LaserGRBL-*-x86_64.AppImage
 ```
 
 The prefix is created with the **DIB** renderer (double-buffered OpenGL), because

@@ -41,6 +41,11 @@ make appimage
 ./dist/LaserGRBL-7.14.1-x86_64.AppImage
 ```
 
+Prebuilt AppImage: see the
+[releases of this fork](https://github.com/0xF1o/LaserGRBL-linux/releases)
+(`LaserGRBL-<version>+linux.<commit>-x86_64.AppImage`, self-contained: Wine 10
+and wine-mono are inside).
+
 See [Linux/README.md](Linux/README.md) for the Wine/Wine-mono setup, serial
 port mapping and known limitations.
 

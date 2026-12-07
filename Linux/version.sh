@@ -18,14 +18,23 @@ if [ -n "${VERSION_OVERRIDE:-}" ]; then
 	exit 0
 fi
 
-base=$(sed -n 's/^\[assembly: AssemblyVersion ("\(.*\)")\].*/\1/p' \
+asmver=$(sed -n 's/^\[assembly: AssemblyVersion ("\(.*\)")\].*/\1/p' \
 	../LaserGRBL/AssemblyInfo.cs | head -1)
-[ -n "$base" ] || base=0.0.0
+[ -n "$asmver" ] || asmver=0.0.0
 
 count=""
 if git -C .. rev-parse --git-dir >/dev/null 2>&1; then
-	if upstream=$(git -C .. merge-base HEAD origin/master 2>/dev/null); then
-		count=$(git -C .. rev-list --count "$upstream"..HEAD)
+	# the upstream ref can be called origin/master or upstream/master depending
+	# on how the clone was set up (this fork is 0xF1o/LaserGRBL-linux now)
+	basecommit=""
+	for ref in origin/master upstream/master; do
+		if git -C .. rev-parse --verify --quiet "$ref" >/dev/null 2>&1; then
+			basecommit=$(git -C .. merge-base HEAD "$ref" 2>/dev/null) || basecommit=""
+			[ -n "$basecommit" ] && break
+		fi
+	done
+	if [ -n "$basecommit" ]; then
+		count=$(git -C .. rev-list --count "$basecommit"..HEAD)
 	else
 		# no upstream ref (exported tree): total history, still monotonic
 		count=$(git -C .. rev-list --count HEAD)
@@ -33,4 +42,4 @@ if git -C .. rev-parse --git-dir >/dev/null 2>&1; then
 fi
 [ -n "$count" ] || count=0
 
-echo "$base+linux.$count"
+echo "$asmver+linux.$count"
