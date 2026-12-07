@@ -169,7 +169,7 @@ app_pid=$!
 if [[ -n $PORT_DEV ]]; then
 	for _ in $(seq 1 120); do
 		# wine rewrites argv[0] to the Windows path, so match on that
-		pgrep -f "net48/LaserGRBL.exe" >/dev/null 2>&1 && break
+		pgrep -f 'net48[\\/]LaserGRBL\.exe' >/dev/null 2>&1 && break
 		sleep 0.5
 	done
 	map_port

@@ -135,6 +135,7 @@ namespace LaserGRBL.UserControls
 			Core = core;
 			Core.OnFileLoading += OnFileLoading;
 			Core.OnFileLoaded += OnFileLoaded;
+			Core.OnFileChanged += OnFileChanged;
 		}
 
 		void OnFileLoading(long elapsed, string filename)
@@ -143,6 +144,11 @@ namespace LaserGRBL.UserControls
 		}
 
 		void OnFileLoaded(long elapsed, string filename)
+		{
+			RecreateBMP();
+		}
+
+		void OnFileChanged(long elapsed, string filename)
 		{
 			RecreateBMP();
 		}

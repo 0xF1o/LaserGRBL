@@ -16,10 +16,10 @@ make appimage                       # -> dist/LaserGRBL-<version>+linux.<n>-x86_
 ./dist/LaserGRBL-*-x86_64.AppImage
 ```
 
-The prefix is created with the **DIB** renderer (double-buffered OpenGL), because
-the FBO preview path made the *Import Raster Image* dialog stop reacting for one
-user while DIB kept working. Change it per run with `--graphics auto|gdi|dib|fbo`
-or permanently in **Settings → Graphic Mode**.
+The prefix is created with the **AUTO** renderer, which selects FBO on the
+Mesa/Intel setup we test on. DIB (`--graphics dib`) was observed to render the
+main preview black there, and GDI is available as a fallback. Change it per run
+with `--graphics auto|gdi|dib|fbo` or permanently in **Settings → Graphic Mode**.
 
 For development:
 

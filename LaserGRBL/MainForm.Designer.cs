@@ -33,6 +33,7 @@
 			this.StatusBar = new System.Windows.Forms.StatusStrip();
 			this.TTLLines = new System.Windows.Forms.ToolStripStatusLabel();
 			this.TTTLines = new System.Windows.Forms.ToolStripStatusLabel();
+			this.TTTSize = new System.Windows.Forms.ToolStripStatusLabel();
 			this.TTLBuffer = new System.Windows.Forms.ToolStripStatusLabel();
 			this.PbBuffer = new System.Windows.Forms.ToolStripProgressBar();
 			this.BtnUnlockFromStuck = new System.Windows.Forms.ToolStripButton();
@@ -70,6 +71,7 @@
 			this.MnFileOpen = new System.Windows.Forms.ToolStripMenuItem();
 			this.MnFileAppend = new System.Windows.Forms.ToolStripMenuItem();
 			this.MnReOpenFile = new System.Windows.Forms.ToolStripMenuItem();
+			this.MnResize = new System.Windows.Forms.ToolStripMenuItem();
 			this.MnSaveProgram = new System.Windows.Forms.ToolStripMenuItem();
 			this.MnAdvancedSave = new System.Windows.Forms.ToolStripMenuItem();
 			this.toolStripMenuItem8 = new System.Windows.Forms.ToolStripSeparator();
@@ -196,6 +198,7 @@
 			this.StatusBar.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.TTLLines,
             this.TTTLines,
+            this.TTTSize,
             this.TTLBuffer,
             this.PbBuffer,
             this.BtnUnlockFromStuck,
@@ -223,6 +226,15 @@
 			// 
 			this.TTTLines.Name = "TTTLines";
 			resources.ApplyResources(this.TTTLines, "TTTLines");
+			// 
+			// TTTSize
+			//
+			this.TTTSize.BorderStyle = System.Windows.Forms.Border3DStyle.Etched;
+			this.TTTSize.IsLink = true;
+			this.TTTSize.Name = "TTTSize";
+			this.TTTSize.Text = "--";
+			this.TTTSize.ToolTipText = "Click to resize the loaded G-code";
+			this.TTTSize.Click += new System.EventHandler(this.TTTSize_Click);
 			// 
 			// TTLBuffer
 			// 
@@ -460,6 +472,7 @@
             this.MnFileOpen,
             this.MnFileAppend,
             this.MnReOpenFile,
+            this.MnResize,
             this.MnSaveProgram,
             this.MnAdvancedSave,
             this.toolStripMenuItem8,
@@ -490,6 +503,12 @@
 			resources.ApplyResources(this.MnReOpenFile, "MnReOpenFile");
 			this.MnReOpenFile.Name = "MnReOpenFile";
 			this.MnReOpenFile.Click += new System.EventHandler(this.MnReOpenFile_Click);
+			// 
+			// MnResize
+			//
+			resources.ApplyResources(this.MnResize, "MnResize");
+			this.MnResize.Name = "MnResize";
+			this.MnResize.Click += new System.EventHandler(this.MnResize_Click);
 			// 
 			// MnSaveProgram
 			// 
@@ -1324,6 +1343,7 @@
 		private System.Windows.Forms.ToolStripMenuItem MnSaveProgram;
 		private System.Windows.Forms.ToolStripSeparator toolStripMenuItem1;
 		private System.Windows.Forms.ToolStripStatusLabel TTTLines;
+		private System.Windows.Forms.ToolStripStatusLabel TTTSize;
 		private System.Windows.Forms.ToolStripStatusLabel TTTStatus;
 		private System.Windows.Forms.ToolStripMenuItem linguaToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem MNEnglish;
@@ -1359,6 +1379,7 @@
 		private System.Windows.Forms.ToolStripMenuItem MnGrblConfig;
 		private System.Windows.Forms.ToolStripMenuItem donateToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem MnReOpenFile;
+		private System.Windows.Forms.ToolStripMenuItem MnResize;
 		private System.Windows.Forms.ToolStripMenuItem MnHotkeys;
 		private System.Windows.Forms.ToolStripSeparator toolStripSeparator2;
 		private System.Windows.Forms.Timer AwakeTimer;

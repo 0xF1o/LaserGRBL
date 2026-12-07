@@ -1145,5 +1145,149 @@ namespace LaserGRBL {
                 return ResourceManager.GetString("WarnWrongLaserModeTitle", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Resize G-code.
+        /// </summary>
+        internal static string ResizeGCodeTitle {
+            get {
+                return ResourceManager.GetString("ResizeGCodeTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Width.
+        /// </summary>
+        internal static string ResizeGCodeWidth {
+            get {
+                return ResourceManager.GetString("ResizeGCodeWidth", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Height.
+        /// </summary>
+        internal static string ResizeGCodeHeight {
+            get {
+                return ResourceManager.GetString("ResizeGCodeHeight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Scale.
+        /// </summary>
+        internal static string ResizeGCodeScale {
+            get {
+                return ResourceManager.GetString("ResizeGCodeScale", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offset.
+        /// </summary>
+        internal static string ResizeGCodeOffset {
+            get {
+                return ResourceManager.GetString("ResizeGCodeOffset", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offset X.
+        /// </summary>
+        internal static string ResizeGCodeOffsetX {
+            get {
+                return ResourceManager.GetString("ResizeGCodeOffsetX", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offset Y.
+        /// </summary>
+        internal static string ResizeGCodeOffsetY {
+            get {
+                return ResourceManager.GetString("ResizeGCodeOffsetY", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Anchor point.
+        /// </summary>
+        internal static string ResizeGCodeAnchor {
+            get {
+                return ResourceManager.GetString("ResizeGCodeAnchor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Bottom-left of the drawing.
+        /// </summary>
+        internal static string ResizeGCodeAnchorBottomLeft {
+            get {
+                return ResourceManager.GetString("ResizeGCodeAnchorBottomLeft", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Center of the drawing.
+        /// </summary>
+        internal static string ResizeGCodeAnchorCenter {
+            get {
+                return ResourceManager.GetString("ResizeGCodeAnchorCenter", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Origin (0, 0).
+        /// </summary>
+        internal static string ResizeGCodeAnchorOrigin {
+            get {
+                return ResourceManager.GetString("ResizeGCodeAnchorOrigin", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reset.
+        /// </summary>
+        internal static string ResizeGCodeReset {
+            get {
+                return ResourceManager.GetString("ResizeGCodeReset", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Original.
+        /// </summary>
+        internal static string ResizeGCodeOriginal {
+            get {
+                return ResourceManager.GetString("ResizeGCodeOriginal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Result.
+        /// </summary>
+        internal static string ResizeGCodeResult {
+            get {
+                return ResourceManager.GetString("ResizeGCodeResult", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Position.
+        /// </summary>
+        internal static string ResizeGCodePosition {
+            get {
+                return ResourceManager.GetString("ResizeGCodePosition", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} line(s) using machine coordinates...
+        /// </summary>
+        internal static string ResizeGCodeSkipped {
+            get {
+                return ResourceManager.GetString("ResizeGCodeSkipped", resourceCulture);
+            }
+        }
     }
 }

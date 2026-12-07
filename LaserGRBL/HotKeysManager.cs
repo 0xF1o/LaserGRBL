@@ -27,7 +27,7 @@ namespace LaserGRBL
 			public enum Actions
 			{
 				ConnectDisconnect = 10, Connect = 11, Disconnect = 12,
-				OpenFile = 20, ReopenLastFile = 21, SaveFile = 22, ExecuteFile = 23, AbortFile = 24,
+				OpenFile = 20, ReopenLastFile = 21, ResizeFile = 25, SaveFile = 22, ExecuteFile = 23, AbortFile = 24,
 				HelpOnline = 30,
 				AutoSizeDrawing = 40, ZoomInDrawing = 41, ZoomOutDrawing = 42,
 				Reset = 100, Homing = 101, Unlock = 102, PauseJob = 103, ResumeJob = 104, SetNewZero = 105,
@@ -124,6 +124,7 @@ namespace LaserGRBL
 
 			AddNew(new HotKey(HotKey.Actions.OpenFile, Keys.Control | Keys.O));
 			AddNew(new HotKey(HotKey.Actions.ReopenLastFile, Keys.Control | Keys.R));
+			AddNew(new HotKey(HotKey.Actions.ResizeFile, Keys.Control | Keys.M));
 			AddNew(new HotKey(HotKey.Actions.SaveFile, Keys.Control | Keys.S));
 			AddNew(new HotKey(HotKey.Actions.ExecuteFile, Keys.F5));
 			AddNew(new HotKey(HotKey.Actions.AbortFile, Keys.Control | Keys.F5));
@@ -254,6 +255,8 @@ namespace LaserGRBL
 					mCore.OpenFile(); break;
 				case HotKey.Actions.ReopenLastFile:
 					mCore.ReOpenFile(); break;
+				case HotKey.Actions.ResizeFile:
+					ResizeGCodeForm.CreateAndShowDialog(FormsHelper.MainForm, mCore.LoadedFile); break;
 				case HotKey.Actions.SaveFile:
 					mCore.SaveProgram(parent, false, false, false, 1, false); break;
 				case HotKey.Actions.ExecuteFile:
@@ -345,7 +348,7 @@ namespace LaserGRBL
 			}
 
 			//ConnectDisconnect = 10, Connect = 11, Disconnect = 12,
-			//OpenFile = 20, ReopenLastFile = 21, SaveFile = 22, ExecuteFile = 23,
+			//OpenFile = 20, ReopenLastFile = 21, ResizeFile = 25, SaveFile = 22, ExecuteFile = 23,
 			//HelpOnline = 30,
 			//Reset = 100, Homing = 101, Unlock = 102,  PauseJob = 103, ResumeJob = 104, SetNewZero = 105,
 			//JogHome = 1000, JogN = 1001, JogNE = 1002, JogE = 1003, JogSE = 1004, JogS = 1005, JogSO = 1006, JogO = 1007, JogNO = 1008,

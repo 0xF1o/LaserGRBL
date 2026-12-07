@@ -489,4 +489,52 @@ Do you want to restart LaserGRBL and switch to software rendering?</value>
   <data name="TipsZoomOut" xml:space="preserve">
     <value>Zoom Out  (-10%)</value>
   </data>
+  <data name="ResizeGCodeTitle" xml:space="preserve">
+    <value>Resize G-code</value>
+  </data>
+  <data name="ResizeGCodeWidth" xml:space="preserve">
+    <value>Width</value>
+  </data>
+  <data name="ResizeGCodeHeight" xml:space="preserve">
+    <value>Height</value>
+  </data>
+  <data name="ResizeGCodeScale" xml:space="preserve">
+    <value>Scale</value>
+  </data>
+  <data name="ResizeGCodeOffset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="ResizeGCodeOffsetX" xml:space="preserve">
+    <value>Offset X</value>
+  </data>
+  <data name="ResizeGCodeOffsetY" xml:space="preserve">
+    <value>Offset Y</value>
+  </data>
+  <data name="ResizeGCodeAnchor" xml:space="preserve">
+    <value>Anchor point</value>
+  </data>
+  <data name="ResizeGCodeAnchorBottomLeft" xml:space="preserve">
+    <value>Bottom-left of the drawing</value>
+  </data>
+  <data name="ResizeGCodeAnchorCenter" xml:space="preserve">
+    <value>Center of the drawing</value>
+  </data>
+  <data name="ResizeGCodeAnchorOrigin" xml:space="preserve">
+    <value>Origin (0, 0)</value>
+  </data>
+  <data name="ResizeGCodeReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="ResizeGCodeOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="ResizeGCodeResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="ResizeGCodePosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="ResizeGCodeSkipped" xml:space="preserve">
+    <value>{0} line(s) using machine coordinates (G10/G28/G30/G53) were left unchanged.</value>
+  </data>
 </root>

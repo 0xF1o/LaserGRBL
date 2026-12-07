@@ -28,12 +28,21 @@ namespace LaserGRBL
 		public delegate void OnFileLoadedDlg(long elapsed, string filename);
 		public event OnFileLoadedDlg OnFileLoading;
 		public event OnFileLoadedDlg OnFileLoaded;
+		public event OnFileLoadedDlg OnFileChanged; //preview-only refresh (resize in progress)
 
 		private List<GrblCommand> list = new List<GrblCommand>();
 		private ProgramRange mRange = new ProgramRange();
 		private TimeSpan mEstimatedTotalTime;
 		public List<GrblCommand> Commands => list;
 		private Thread mLoadingThread = null;
+
+		//pristine program text: transforms are always recomputed from here, so they never
+		//accumulate rounding errors and can be reset exactly
+		private List<string> mSourceLines = new List<string>();
+		private GCodeTransform mTransform = GCodeTransform.Identity;
+		private ProgramRange.XYRange mSourceRange = new ProgramRange.XYRange();
+		private bool mIsInch = false;
+		private string mLastFileName = "";
 
 		public GrblFile()
 		{
@@ -47,6 +56,15 @@ namespace LaserGRBL
         }
 
         private void ClearList()
+        {
+            ClearCommands();
+            mSourceLines.Clear();
+            mTransform = GCodeTransform.Identity;
+            mSourceRange.ResetRange();
+            mIsInch = false;
+        }
+
+        private void ClearCommands()
         {
             foreach (GrblCommand command in list)
             {
@@ -131,8 +149,12 @@ namespace LaserGRBL
 
 				if (!append)
                     ClearList();
+				else
+				{
+					EnsureSourceLines(); //appending to an imported/generated program
+					mTransform = GCodeTransform.Identity; //keep source range reference valid
+				}
 
-				mRange.ResetRange();
 				if (System.IO.File.Exists(filename))
 				{
 					using (System.IO.StreamReader sr = new System.IO.StreamReader(filename))
@@ -140,19 +162,169 @@ namespace LaserGRBL
 						string line = null;
 						while ((line = sr.ReadLine()) != null)
 							if ((line = line.Trim()).Length > 0)
-							{
-								GrblCommand cmd = new GrblCommand(line);
-								if (!cmd.IsEmpty)
-									list.Add(cmd);
-							}
+								mSourceLines.Add(line);
 					}
 				}
+
+				BuildFromSource();
 				Analyze();
 				long elapsed = Tools.HiResTimer.TotalMilliseconds - start;
 
 				RiseOnFileLoaded(filename, elapsed);
             });
 		}
+
+		private void EnsureSourceLines()
+		{
+			if (mSourceLines.Count > 0 || list.Count == 0)
+				return;
+
+			//program built directly in memory (raster, potrace, generators): its command
+			//text becomes the new source, so it can be resized as well. The text is already
+			//in its final coordinates, so any previous transform must not be applied again.
+			mTransform = GCodeTransform.Identity;
+			foreach (GrblCommand cmd in list)
+				mSourceLines.Add(cmd.Command);
+
+			CaptureSourceRange();
+		}
+
+		private void AddSourceLines(string text)
+		{
+			if (string.IsNullOrEmpty(text)) return;
+
+			string[] lines = text.Split(new string[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
+			foreach (string l in lines)
+			{
+				string line = l.Trim();
+				if (line.Length > 0)
+					mSourceLines.Add(line);
+			}
+		}
+
+		/// <summary>
+		/// Program was built command by command (raster/potrace): use its text as the new
+		/// source, so it can be resized. Only used by generators, pristine loaded text is
+		/// never replaced (comments would be lost).
+		/// </summary>
+		private void ResyncSourceFromCommands()
+		{
+			mSourceLines.Clear();
+			foreach (GrblCommand cmd in list)
+				mSourceLines.Add(cmd.Command);
+
+			//commands are already in their final coordinates
+			mTransform = GCodeTransform.Identity;
+		}
+
+		private void BuildFromSource()
+		{
+			GCodeTransform.Pass pass = mTransform.CreatePass();
+			List<GrblCommand> newList = new List<GrblCommand>();
+
+			foreach (string raw in mSourceLines)
+			{
+				string line = pass.Apply(raw);
+				if (line == null) continue;
+
+				line = line.Trim();
+				if (line.Length == 0) continue;
+
+				GrblCommand cmd = new GrblCommand(line);
+				if (!cmd.IsEmpty)
+					newList.Add(cmd);
+			}
+
+			ClearCommands();
+			list = newList;
+
+			LastSkippedMachineLines = pass.SkippedMachineLines;
+			mIsInch = GCodeTransform.ProgramUsesInches(mSourceLines);
+		}
+
+		private void CaptureSourceRange()
+		{
+			//prefer the laser-on extent (what the user sees as the job), fall back to all
+			//movements for programs without any laser-on move
+			ProgramRange.XYRange r = mRange.DrawingRange.ValidRange ? mRange.DrawingRange : mRange.MovingRange;
+
+			if (!r.ValidRange)
+			{
+				mSourceRange.ResetRange();
+				return;
+			}
+
+			mSourceRange.X.Min = r.X.Min;
+			mSourceRange.X.Max = r.X.Max;
+			mSourceRange.Y.Min = r.Y.Min;
+			mSourceRange.Y.Max = r.Y.Max;
+		}
+
+		/// <summary>
+		/// Rescale/translate the loaded program. The transform is applied to the pristine
+		/// source text, and the whole program is re-analyzed (range and estimated time).
+		/// </summary>
+		/// <param name="preview">true to raise OnFileChanged only (light preview refresh),
+		/// false to raise OnFileLoaded (full refresh, including 3D view).</param>
+		public bool ApplyTransform(GCodeTransform transform, bool preview)
+		{
+			if (mLoadingThread != null || InUse) return false;
+
+			EnsureSourceLines();
+			if (mSourceLines.Count == 0) return false;
+
+			//current range is the source range until the first transform is applied
+			if (mTransform.IsIdentity)
+				CaptureSourceRange();
+
+			mTransform = transform == null ? GCodeTransform.Identity : transform;
+
+			try
+			{
+				RiseOnFileLoading(mLastFileName);
+				BuildFromSource();
+				Analyze();
+			}
+			catch (Exception ex)
+			{
+				Logger.LogException("ApplyTransform", ex);
+				return false;
+			}
+
+			if (preview)
+				RiseOnFileChanged(mLastFileName, 0);
+			else
+				RiseOnFileLoaded(mLastFileName, 0);
+
+			return true;
+		}
+
+		public void ResetTransform()
+		{ ApplyTransform(GCodeTransform.Identity, false); }
+
+		public GCodeTransform Transform
+		{ get { return mTransform; } }
+
+		/// <summary>Bounds of the original (untransformed) program.</summary>
+		public ProgramRange.XYRange SourceRange
+		{
+			get
+			{
+				if (mTransform.IsIdentity)
+					return mRange.DrawingRange.ValidRange ? mRange.DrawingRange : mRange.MovingRange;
+
+				return mSourceRange.ValidRange ? mSourceRange : (mRange.DrawingRange.ValidRange ? mRange.DrawingRange : mRange.MovingRange);
+			}
+		}
+
+		public bool IsInch
+		{ get { return mIsInch; } }
+
+		public bool CanTransform
+		{ get { return list.Count > 0 && mLoadingThread == null; } }
+
+		/// <summary>Lines of the last build that were not transformed (machine coordinates).</summary>
+		public int LastSkippedMachineLines { get; private set; }
 
 		public void LoadImportedSVG(string filename, bool append, GrblCore core, ColorFilter filter)
         {
@@ -164,6 +336,11 @@ namespace LaserGRBL
 
 				if (!append)
                     ClearList();
+				else
+				{
+					EnsureSourceLines();
+					mTransform = GCodeTransform.Identity; //keep source range reference valid
+				}
 
 				mRange.ResetRange();
 
@@ -172,18 +349,9 @@ namespace LaserGRBL
 				converter.UseLegacyBezier = !Settings.GetObject($"Vector.UseSmartBezier", true);
 
 				string gcode = converter.convertFromFile(filename, core, filter);
-				string[] lines = gcode.Split(Environment.NewLine.ToCharArray(), StringSplitOptions.RemoveEmptyEntries);
-				foreach (string l in lines)
-				{
-					string line = l;
-					if ((line = line.Trim()).Length > 0)
-					{
-						GrblCommand cmd = new GrblCommand(line);
-						if (!cmd.IsEmpty)
-							list.Add(cmd);
-					}
-				}
+				AddSourceLines(gcode);
 
+				BuildFromSource();
 				Analyze();
 				long elapsed = Tools.HiResTimer.TotalMilliseconds - start;
 
@@ -475,6 +643,7 @@ namespace LaserGRBL
 			if (supportPWM)
 				list.Add(new GrblCommand(c.lOff));  //necessaria perché finisce con solo S0
 
+			ResyncSourceFromCommands();
 			Analyze();
 			long elapsed = Tools.HiResTimer.TotalMilliseconds - start;
 
@@ -483,8 +652,15 @@ namespace LaserGRBL
 
 		private void RiseOnFileLoaded(string filename, long elapsed)
 		{
+			mLastFileName = filename;
 			if (OnFileLoaded != null)
 				OnFileLoaded(elapsed, filename);
+		}
+
+		private void RiseOnFileChanged(string filename, long elapsed)
+		{
+			if (OnFileChanged != null)
+				OnFileChanged(elapsed, filename);
 		}
 
 		private void RiseOnFileLoading(string filename)
@@ -552,6 +728,7 @@ namespace LaserGRBL
 			//move fast to origin
 			//list.Add(new GrblCommand("G0 X0 Y0")); //moved to custom footer
 
+			ResyncSourceFromCommands();
 			Analyze();
 			long elapsed = Tools.HiResTimer.TotalMilliseconds - start;
 
@@ -1405,6 +1582,11 @@ namespace LaserGRBL
 
 			if (!append)
                 ClearList();
+			else
+			{
+				EnsureSourceLines();
+				mTransform = GCodeTransform.Identity; //keep source range reference valid
+			}
 
 			mRange.ResetRange();
 
@@ -1425,18 +1607,9 @@ namespace LaserGRBL
 			converter.UseLegacyBezier = !Settings.GetObject($"Vector.UseSmartBezier", true);
 
 			string gcode = converter.convertFromText(content, core);
-			string[] lines = gcode.Split(Environment.NewLine.ToCharArray(), StringSplitOptions.RemoveEmptyEntries);
-			foreach (string l in lines)
-			{
-				string line = l;
-				if ((line = line.Trim()).Length > 0)
-				{
-					GrblCommand cmd = new GrblCommand(line);
-					if (!cmd.IsEmpty)
-						list.Add(cmd);
-				}
-			}
+			AddSourceLines(gcode);
 
+			BuildFromSource();
 			Analyze();
 			long elapsed = Tools.HiResTimer.TotalMilliseconds - start;
 
@@ -1472,6 +1645,10 @@ namespace LaserGRBL
 				catch (Exception ex) { throw ex; }
 				finally { cmd.DeleteHelper(); }
 			}
+
+			//keep a snapshot of the original bounds: resize dialog uses it as scale/anchor reference
+			if (mTransform.IsIdentity)
+				CaptureSourceRange();
 		}
 
 		private void ScaleAndPosition(Graphics g, Size s, ProgramRange.XYRange scaleRange, float zoom)

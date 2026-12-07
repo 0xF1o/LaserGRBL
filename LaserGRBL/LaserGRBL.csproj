@@ -867,7 +867,11 @@
     <Compile Include="CSV\CsvDictionary.cs" />
     <Compile Include="CSV\FormattedMessage.cs" />
     <Compile Include="GrblCommand.cs" />
+    <Compile Include="GCodeTransform.cs" />
     <Compile Include="GrblFile.cs" />
+    <Compile Include="ResizeGCodeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="HotkeyManagerForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -1287,7 +1291,7 @@
     <EmbeddedResource Include="SettingsForm.ja-JP.resx">
       <DependentUpon>SettingsForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.ja-JP.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.ja-JP.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UserControls\GrblPanel3D.resx">
@@ -1458,10 +1462,10 @@
     <EmbeddedResource Include="SharpGL\SharpGL.WinForms\VertexControl.resx">
       <DependentUpon>VertexControl.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.nl-NL.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.nl-NL.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.ro-RO.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.ro-RO.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UserControls\TextInput.resx">
@@ -2380,55 +2384,55 @@
     <EmbeddedResource Include="SplashScreenForm.resx">
       <DependentUpon>SplashScreenForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.cs-CZ.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.cs-CZ.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.da.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.da.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.de.resx">
-      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
-      <SubType>Designer</SubType>
-    </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.es.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.de.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.fr.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.es.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.hu-HU.resx">
-      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.it.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.fr.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.pl-PL.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.hu-HU.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.pt-BR.resx">
-      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.it.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.ru.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.pl-PL.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.sk-SK.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.pt-BR.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.tr-TR.resx">
-      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.zh-CN.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="SvgConverter\ConvertSizeAndOptionForm.zh-TW.resx">
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.ru.resx">
+      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.sk-SK.resx">
+      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.tr-TR.resx">
+      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.zh-CN.resx">
+      <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SvgConverter\SvgToGCodeForm.zh-TW.resx">
       <DependentUpon>ConvertSizeAndOptionForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="SvgConverter\SvgModeForm.resx">

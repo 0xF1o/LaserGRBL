@@ -111,6 +111,7 @@ namespace LaserGRBL
 
 			Core.MachineStatusChanged += OnMachineStatus;
 			Core.OnFileLoaded += OnFileLoaded;
+			Core.OnFileChanged += OnFileChanged;
 			Core.OnOverrideChange += RefreshOverride;
 			Core.IssueDetected += OnIssueDetected;
 
@@ -185,6 +186,7 @@ namespace LaserGRBL
 			IconsMgr.PrepareMenuItem(MnFileOpen, "mdi-folder");
 			IconsMgr.PrepareMenuItem(MnFileAppend, "mdi-folder-plus");
 			IconsMgr.PrepareMenuItem(MnReOpenFile, "mdi-reload");
+			IconsMgr.PrepareMenuItem(MnResize, "mdi-crop");
 			IconsMgr.PrepareMenuItem(MnSaveProgram, "mdi-content-save");
 			IconsMgr.PrepareMenuItem(MnAdvancedSave, "mdi-content-save-edit");
 			IconsMgr.PrepareMenuItem(MnSaveProject, "mdi-content-save-cog");
@@ -395,6 +397,47 @@ namespace LaserGRBL
 			}
 		}
 
+		void OnFileChanged(long elapsed, string filename)
+		{
+			if (InvokeRequired)
+			{
+				Invoke(new GrblFile.OnFileLoadedDlg(OnFileChanged), elapsed, filename);
+			}
+			else
+			{
+				TTTLines.Text = Core.LoadedFile.Count.ToString();
+				TTTEstimated.Text = Utils.TimeSpanToString(Core.LoadedFile.EstimatedTime, Utils.TimePrecision.Second, Utils.TimePrecision.Second, " ,", true);
+				UpdateSizeLabel();
+			}
+		}
+
+		private void UpdateSizeLabel()
+		{
+			if (Core.LoadedFile == null || !Core.HasProgram)
+			{
+				TTTSize.Text = "--";
+				TTTSize.IsLink = false;
+				return;
+			}
+
+			ProgramRange.XYRange range = Core.LoadedFile.Range.DrawingRange.ValidRange ? Core.LoadedFile.Range.DrawingRange : Core.LoadedFile.Range.MovingRange;
+			if (!range.ValidRange)
+			{
+				TTTSize.Text = "--";
+				TTTSize.IsLink = false;
+				return;
+			}
+
+			string unit = Core.LoadedFile.IsInch ? "in" : "mm";
+			string text = string.Format(System.Globalization.CultureInfo.CurrentCulture,
+				"{0:0.0} x {1:0.0} {2}", range.Width, range.Height, unit);
+
+			if (TTTSize.Text != text)
+				TTTSize.Text = text;
+
+			TTTSize.IsLink = Core.HasProgram && Core.CanLoadNewFile;
+		}
+
 
 		bool PrevConnected = false;
 		void OnMachineStatus()
@@ -500,6 +543,8 @@ namespace LaserGRBL
 				TTLEstimated.Text = Strings.MainFormEstimatedTime;
 
 			MnSaveProject.Enabled = MnAdvancedSave.Enabled = MnSaveProgram.Enabled = Core.HasProgram;
+			MnResize.Enabled = Core.HasProgram && Core.CanLoadNewFile;
+			UpdateSizeLabel();
 			MnFileSend.Enabled = Core.CanSendFile;
 			MnStartFromPosition.Enabled = Core.CanSendFile;
 			MnRunMulti.Enabled = Core.CanSendFile || Core.CanResumeHold || Core.CanFeedHold;
@@ -607,6 +652,7 @@ namespace LaserGRBL
 
 			MnFileOpen.ShortcutKeyDisplayString = Core.GetHotKeyString(HotKeysManager.HotKey.Actions.OpenFile);
 			MnReOpenFile.ShortcutKeyDisplayString = Core.GetHotKeyString(HotKeysManager.HotKey.Actions.ReopenLastFile);
+			MnResize.ShortcutKeyDisplayString = Core.GetHotKeyString(HotKeysManager.HotKey.Actions.ResizeFile);
 			MnSaveProgram.ShortcutKeyDisplayString = Core.GetHotKeyString(HotKeysManager.HotKey.Actions.SaveFile);
 
 			MnFileSend.ShortcutKeyDisplayString = Core.GetHotKeyString(HotKeysManager.HotKey.Actions.ExecuteFile);
@@ -864,12 +910,19 @@ namespace LaserGRBL
 			Core.ReOpenFile();
 		}
 
+		private void MnResize_Click(object sender, EventArgs e)
+		{ ResizeGCodeForm.CreateAndShowDialog(this, Core.LoadedFile); }
+
+		private void TTTSize_Click(object sender, EventArgs e)
+		{ ResizeGCodeForm.CreateAndShowDialog(this, Core.LoadedFile); }
+
 
 		private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
 		{
 			MnFileOpen.Enabled = Core.CanLoadNewFile;
 			MnFileAppend.Enabled = Core.CanLoadNewFile;
 			MnReOpenFile.Enabled = Core.CanReOpenFile;
+			MnResize.Enabled = Core.HasProgram && Core.CanLoadNewFile;
 		}
 
 		private void MnHotkeys_Click(object sender, EventArgs e)

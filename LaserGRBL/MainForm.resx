@@ -527,6 +527,15 @@
   <data name="MnReOpenFile.Text" xml:space="preserve">
     <value>&amp;Reload Last File</value>
   </data>
+  <data name="MnResize.Enabled" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
+  <data name="MnResize.Size" type="System.Drawing.Size, System.Drawing">
+    <value>215, 22</value>
+  </data>
+  <data name="MnResize.Text" xml:space="preserve">
+    <value>Resi&amp;ze / Transform...</value>
+  </data>
   <data name="MnSaveProgram.Enabled" type="System.Boolean, mscorlib">
     <value>False</value>
   </data>
