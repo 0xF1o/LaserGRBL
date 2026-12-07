@@ -64,7 +64,7 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib/lasergrbl" \
 mkdir -p "$APPDIR/usr/lib/lasergrbl/bin/Release/net48"
 cp -a bin/Release/net48/. "$APPDIR/usr/lib/lasergrbl/bin/Release/net48/"
 rm -f "$APPDIR/usr/lib/lasergrbl/bin/Release/net48"/*.pdb
-cp run.sh setup-prefix.sh "$APPDIR/usr/lib/lasergrbl/"
+cp run.sh setup-prefix.sh kill.sh "$APPDIR/usr/lib/lasergrbl/"
 
 echo ">> bundling wine-mono $MONO_VERSION"
 msi=$CACHE/wine-mono-$MONO_VERSION-x86.msi

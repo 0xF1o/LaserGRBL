@@ -55,7 +55,7 @@ is unaffected.
 | path in image | content |
 | --- | --- |
 | `usr/lib/lasergrbl/bin/Release/net48/` | the app, `LaserGRBL.exe` (PE32+), satellite translations |
-| `usr/lib/lasergrbl/{run.sh,setup-prefix.sh,wine-mono-*.msi}` | launcher, prefix setup, wine-mono installer |
+| `usr/lib/lasergrbl/{run.sh,setup-prefix.sh,kill.sh,wine-mono-*.msi}` | launcher, prefix setup, stuck-window killer, wine-mono installer |
 | `usr/lib/wine/` | relocatable wine64-only **Wine 10.0** (Kron4ek build) |
 | `AppRun`, `usr/bin/lasergrbl`, `*.desktop`, icons | desktop integration |
 
