@@ -135,6 +135,52 @@ Not working / not supported inside Wine:
 * Anything relying on the Windows shell (driver install button, update
   downloader) will fail or be a no-op.
 
+## Packaging / distribution
+
+```
+./package.sh                 # -> dist/LaserGRBL-7.14.1-linux-x86_64.tar.xz
+./package.sh --no-mono       # ~4 MB, wine-mono downloaded on first start
+```
+
+The tarball contains the built app in the same layout as this directory, so it
+is **portable**: extract anywhere and run `./run.sh`, or run `install.sh` to
+install into `~/.local` (no root):
+
+```
+tar -xf LaserGRBL-7.14.1-linux-x86_64.tar.xz
+cd LaserGRBL-7.14.1-linux-x86_64
+./install.sh                  # ~/.local/share/lasergrbl + menu entry
+lasergrbl                     # or ./run.sh --port /dev/ttyUSB0
+```
+
+* ~84 MB with the bundled `wine-mono` installer (18 MB app + 85 MB mono, xz'd),
+  ~4 MB without it.
+* Still needed on the target machine: `wine` **with the 32-bit loader**
+  (`wine32:i386`) and, for the native `gdiplus.dll`, `winetricks`. Both are
+  checked by `setup-prefix.sh`, which prints the apt line if missing.
+* `run.sh` auto-detects `/dev/serial/by-id/*` (CH340/CP210x/FTDI) → COM10 when
+  no `--port` is given; `--no-port` disables that.
+* `gdiplus.dll` itself is **not** redistributed: it comes from a Windows
+  Update package, so `winetricks gdiplus` fetches it at setup time.
+
+### Why a tarball, and what the alternatives cost
+
+| format | size | user must install | serial device | notes |
+| --- | --- | --- | --- | --- |
+| **tar.xz + install.sh** (implemented) | 84 MB | `wine32:i386`, `winetricks` | direct `/dev/ttyUSB*` | no root, works on any distro, prefix created on first start |
+| `.deb` | 84 MB | same | same | native integration and `apt install ./…`; easy to generate from the same staging tree; Debian/Ubuntu only |
+| AppImage | 84 MB (system wine) / ~350 MB (bundled wine) | nothing (bundled variant) | direct | needs libfuse2 on Ubuntu 24.04+; a bundled Wine must be a wow64 build, and glibc/GPU driver mixing is fragile |
+| Flatpak | ~400 MB | nothing | **needs `--device=all`** | best for store-style distribution + updates, but Wine inside the sandbox plus manual USB permission is a lot of friction for a device controller |
+| Snap | ~400 MB | nothing | needs `serial-port` interface, manual `snap connect` | same sandbox issues as Flatpak |
+
+Everything but the tarball also needs a **Wine runtime story**: this app is
+.NET Framework/WinForms, so "self-contained" means shipping Wine *and*
+wine-mono *and* a pre-created 32-bit prefix (prefixes embed absolute paths and
+are ~500 MB unpacked, so first-run creation with the bundled `.msi` is the
+pragmatic route). The only way to drop Wine from the dependency list is to
+finish the native Avalonia port (`../LaserGRBL.Linux`), which is a much larger
+project than packaging.
+
 ## Troubleshooting
 
 | symptom | cause / fix |
@@ -158,3 +204,4 @@ Logs: `~/.wine-lasergrbl/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlo
 | `setup-prefix.sh` | 32-bit prefix + wine-mono + native gdiplus + priming |
 | `run.sh` | port mapping + launch |
 | `Makefile` | `build`, `run`, `prefix`, `clean`, `distclean` |
+| `package.sh` | portable `tar.xz` + `install.sh` for distribution |

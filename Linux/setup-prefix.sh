@@ -47,18 +47,22 @@ fi
 
 # --- wine-mono (the .NET Framework replacement) -----------------------------
 if [[ ! -e $WINEPREFIX/drive_c/windows/mono/mono-2.0/bin/libmono-2.0-x86.dll ]]; then
-	if [[ -z ${WINE_MONO_VERSION:-} ]]; then
-		wine_major=$(wine --version | sed -E 's/^wine-([0-9]+).*/\1/')
-		WINE_MONO_VERSION=$(curl -fsSL https://dl.winehq.org/wine/wine-mono/ |
-			grep -oE "$wine_major\.[0-9]+(\.[0-9]+)?" | sort -uV | tail -1)
+	# a packaged copy next to this script avoids the download entirely
+	msi=$(ls "$HERE"/wine-mono-*-x86.msi 2>/dev/null | tail -1 || true)
+	if [[ -z $msi ]]; then
+		if [[ -z ${WINE_MONO_VERSION:-} ]]; then
+			wine_major=$(wine --version | sed -E 's/^wine-([0-9]+).*/\1/')
+			WINE_MONO_VERSION=$(curl -fsSL https://dl.winehq.org/wine/wine-mono/ |
+				grep -oE "$wine_major\.[0-9]+(\.[0-9]+)?" | sort -uV | tail -1)
+		fi
+		msi=${TMPDIR:-/tmp}/wine-mono-$WINE_MONO_VERSION-x86.msi
+		if [[ ! -s $msi ]]; then
+			echo ">> downloading wine-mono $WINE_MONO_VERSION"
+			curl -fL -o "$msi" \
+				"https://dl.winehq.org/wine/wine-mono/$WINE_MONO_VERSION/wine-mono-$WINE_MONO_VERSION-x86.msi"
+		fi
 	fi
-	msi=${TMPDIR:-/tmp}/wine-mono-$WINE_MONO_VERSION-x86.msi
-	if [[ ! -s $msi ]]; then
-		echo ">> downloading wine-mono $WINE_MONO_VERSION"
-		curl -fL -o "$msi" \
-			"https://dl.winehq.org/wine/wine-mono/$WINE_MONO_VERSION/wine-mono-$WINE_MONO_VERSION-x86.msi"
-	fi
-	echo ">> installing wine-mono $WINE_MONO_VERSION"
+	echo ">> installing wine-mono from $msi"
 	wine msiexec /i "$msi" /qn >/dev/null 2>&1 || true
 fi
 

@@ -24,6 +24,7 @@ usage: $(basename "$0") [options] [lasergrbl args...]
 
   --port DEVICE[:COMn]   expose a serial device (e.g. /dev/ttyUSB0) as COM10,
                          or as the given COM port
+  --no-port              do not touch the COM port mapping
   --setup                (re)create the Wine prefix and exit
   --prefix DIR           use another WINEPREFIX
   -h, --help             this text
@@ -35,6 +36,7 @@ EOF
 
 PORT_DEV=""
 PORT_NAME=""
+no_port=0
 APP_ARGS=()
 while [[ $# -gt 0 ]]; do
 	case $1 in
@@ -42,6 +44,10 @@ while [[ $# -gt 0 ]]; do
 		[[ $# -ge 2 ]] || { echo "error: --port needs a device" >&2; exit 2; }
 		PORT_DEV=$2
 		shift 2
+		;;
+	--no-port)
+		no_port=1
+		shift
 		;;
 	--port=*)
 		PORT_DEV=${1#*=}
@@ -65,6 +71,20 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
+# No --port given: look for the usual USB<->serial bridges of laser boards and
+# map the first one, so a fresh install can just be started from the menu.
+if [[ -z $PORT_DEV && $no_port == 0 ]]; then
+	for cand in /dev/serial/by-id/*CH340* /dev/serial/by-id/*ch340* \
+		/dev/serial/by-id/*CP210* /dev/serial/by-id/*FTDI* \
+		/dev/serial/by-id/* /dev/ttyUSB0 /dev/ttyACM0; do
+		if [[ -e $cand ]]; then
+			PORT_DEV=$(readlink -f "$cand")
+			echo ">> auto-detected serial device $PORT_DEV"
+			break
+		fi
+	done
+fi
+
 if [[ -n $PORT_DEV && $PORT_DEV == *:* ]]; then
 	PORT_NAME=${PORT_DEV##*:}
 	PORT_DEV=${PORT_DEV%%:*}
@@ -73,8 +93,13 @@ if [[ -n $PORT_DEV && $PORT_DEV == *:* ]]; then
 fi
 
 if [[ ! -f $APP ]]; then
-	echo ">> building (first run)"
-	make -C "$HERE" build
+	if [[ -f $HERE/Makefile ]]; then
+		echo ">> building (first run)"
+		make -C "$HERE" build
+	else
+		echo "error: $APP not found (incomplete install)" >&2
+		exit 1
+	fi
 fi
 
 if [[ ! -d $WINEPREFIX/drive_c/windows ]]; then
