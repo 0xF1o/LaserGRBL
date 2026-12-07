@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Development helper: drives a running LaserGRBL from inside the same Wine
+    session (no xdotool/AutoHotkey needed).
+
+      wprobe list                     windows: handle, class, title, hung
+      wprobe children <title>         child controls with handle/class/text
+      wprobe click <title> <text>     BM_CLICK on the first button/control whose
+                                      text contains <text> (e.g. "Next")
+      wprobe clickat <hwnd> <x> <y>   real mouse click at window coordinates
+      wprobe hung <title>             IsHungAppWindow for matching windows
+
+    Screenshots are better taken from X (xwd) because OpenGL content does not go
+    through GDI and PrintWindow would return black.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AssemblyName>wprobe</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="WProbe.cs" />
+  </ItemGroup>
+
+</Project>

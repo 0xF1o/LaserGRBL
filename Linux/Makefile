@@ -18,15 +18,47 @@ DOTNET  ?= dotnet
 export WINEPREFIX := $(PREFIX)
 export WINEARCH    := win64
 
-.PHONY: all build run prefix appimage items clean distclean
+PATCHES := $(sort $(wildcard patches/*.patch))
+
+.PHONY: all build run prefix appimage items prepare unpatch clean distclean
 
 all: build
 
-# File lists come from the legacy ../LaserGRBL/LaserGRBL.csproj
+# Upstream sources stay untouched in git: the fixes we need are applied to the
+# working tree here, and only for the duration of a build.  `make unpatch`
+# (or `git checkout -- ../LaserGRBL`) reverts them.
+prepare:
+	@if git -C .. rev-parse --show-toplevel >/dev/null 2>&1; then \
+		for p in $(PATCHES); do \
+			if git -C .. apply --check --reverse "$(CURDIR)/$$p" >/dev/null 2>&1; then \
+				echo "   patch already applied: $$p"; \
+			elif git -C .. apply "$(CURDIR)/$$p"; then \
+				echo ">> applied $$p"; \
+			else \
+				echo "error: cannot apply $$p" >&2; exit 1; \
+			fi; \
+		done \
+	else \
+		for p in $(PATCHES); do \
+			patch -p1 --forward --batch <"$$p" >/dev/null && echo ">> applied $$p" || echo "   patch already applied: $$p"; \
+		done \
+	fi
+
+unpatch:
+	@for p in $(shell ls -r patches/*.patch 2>/dev/null); do \
+		if git -C .. apply --reverse "$(CURDIR)/$$p" 2>/dev/null; then \
+			echo "reverted $$p"; \
+		else \
+			patch -p1 --reverse --batch <"$$p" >/dev/null 2>&1 && echo "reverted $$p (patch)" \
+				|| echo "   nothing to revert for $$p"; \
+		fi; \
+	done
+	@rm -f ../LaserGRBL/**/*.rej ../LaserGRBL/**/*.orig 2>/dev/null || true
+
 items: gen-items.py
 	python3 gen-items.py
 
-build: items LaserGRBL.Wine.csproj
+build: prepare items LaserGRBL.Wine.csproj
 	$(DOTNET) build LaserGRBL.Wine.csproj -c $(CONFIG)
 	# helper next to the app: it references LaserGRBL.exe, which the CLR only
 	# probes in the application base directory

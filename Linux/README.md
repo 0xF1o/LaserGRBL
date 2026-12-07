@@ -110,6 +110,8 @@ The user must be allowed to open the device: `sudo usermod -aG dialout $USER`
 | `package-appimage.sh` | stages the AppDir and squashes the AppImage. |
 | `kill.sh` | terminates a stuck instance (`wineserver -k` on its prefix). |
 | `tools/SetGraphicMode` | helper the scripts use to write the renderer setting (`--graphics`, prefix default). |
+| `tools/wprobe` | dev helper to inspect/drive the running app from inside Wine (`list`, `children`, `click`, `hung`, `close`). |
+| `patches/*.patch` | fixes applied to `../LaserGRBL` for the duration of a build (`make prepare` / `make unpatch`). |
 | `Makefile` | `build`, `run`, `prefix`, `appimage`, `clean`, `distclean`. |
 
 Dependencies: `dotnet-sdk-8.0`, `wine` (>= 10 for the 64-bit app; the AppImage
@@ -149,31 +151,32 @@ Not working under Wine:
 
 Logs: `<prefix>/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt`.
 
-## Known issue: raster import freeze
+## Raster import (fixed with a small patch)
 
-Reported once: after opening a raster image the window stopped reacting (the
-same image imported fine in the old 32-bit build). Investigation so far:
+Opening a raster image produced the *Import Raster Image* dialog with a blank
+preview and **Next disabled forever**; the main preview stayed black too. It was
+neither a hang nor the renderer:
 
-* not reproducible from "open the file": with the 64-bit AppImage the **Import
-  Raster Image** dialog opens and paints correctly in all three renderers
-  (`AUTO`/FBO, `nogl`/GDI and `swgl`/DIB) and the process sits at ~13% CPU, so
-  the message loop is alive;
-* GDI+ is not the problem: loading that PNG and running lock-bits, bicubic
-  rescale and a `ColorMatrix` pass under the bundled Wine 10 completes normally;
-* the freeze therefore starts at a later step (pressing *Next* / generating the
-  job) or was a one-off.
+* `Wine`'s `gdiplus` has never implemented `GdipSetImageAttributesThreshold`
+  (still `FIXME`/`return NotImplemented` in `dlls/gdiplus/imageattributes.c`,
+  also in master),
+* `LaserGRBL.RasterConverter.ImageTransform.Threshold()` calls
+  `ImageAttributes.SetThreshold()` unconditionally, mono turns the
+  `NotImplemented` status into `NotImplementedException`,
+* `ImageProcessor.CreatePreview()` catches every exception into
+  `Debug.WriteLine` (compiled out in Release), so the failure is silent:
+  `PreviewReady` never fires, so the dialog keeps its `Next` button disabled
+  (`wprobe children` confirmed `enabled=False`) and no preview is drawn.
 
-If it happens again, please note **which window** is stuck (main window or the
-import dialog), whether the *Next* button was involved, and grab the CPU state:
+The old 32-bit setup worked because it used **Microsoft's gdiplus.dll**
+(`winetricks gdiplus`), which implements the call.
 
-```
-top -b -n1 -p "$(pgrep -f 'net48.LaserGRBL.exe' | head -1)"
-tail -5 ~/.local/share/lasergrbl/prefix/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt
-```
-
-Then kill it with `./kill.sh` (see below). Workarounds worth trying: switch the
-renderer in **Settings → Graphic Mode** (`GDI` / `DIB` / `FBO`), which is
-persisted in the prefix, or start with `nogl` / `swgl`.
+`patches/0001-threshold-without-gdiplus.patch` therefore (a) skips the
+`ImageAttributes` work when `apply == false` and (b) falls back to a per-pixel
+`LockBits` threshold when the API is missing. A nice side effect: the patched
+build also works with Wine's builtin gdiplus, no Microsoft DLL needed. The
+upstream tree stays untouched in git - `make build` applies the patch and
+`make unpatch` reverts it.
 
 ## Disk usage
 

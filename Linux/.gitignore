@@ -3,3 +3,6 @@ obj/
 packages/
 items.props
 dist/
+squashfs-root/
+*.rej
+*.orig

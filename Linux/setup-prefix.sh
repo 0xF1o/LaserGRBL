@@ -64,11 +64,10 @@ if [[ ! -e $WINEPREFIX/drive_c/windows/mono/mono-2.0/bin/libmono-2.0-x86_64.dll 
 fi
 
 # --- renderer ---------------------------------------------------------------
-# The FBO preview path is the one that misbehaved for one user (import dialog
-# stopped reacting); DIB is the same OpenGL preview with double buffering and
-# has been stable.  Set it as the prefix default; the Settings dialog can
-# change it later.  Override with LASERGRBL_GRAPHICS=nogl|swgl|fbo|auto.
-mode=${LASERGRBL_GRAPHICS_MODE:-2}     # 0=auto 1=gdi(nogl) 2=dib(swgl) 3=fbo
+# AUTO lets the app pick (FBO on this Mesa/Intel setup, which renders the
+# previews correctly).  DIB (swgl) and GDI (nogl) stay available for testing,
+# but DIB was observed to render the main preview black.
+mode=${LASERGRBL_GRAPHICS_MODE:-0}     # 0=auto 1=gdi(nogl) 2=dib(swgl) 3=fbo
 helper=""
 for cand in "$HERE"/bin/*/net48/SetGraphicMode.exe "$HERE/SetGraphicMode.exe"; do
 	[[ -f $cand ]] && helper=$cand && break
