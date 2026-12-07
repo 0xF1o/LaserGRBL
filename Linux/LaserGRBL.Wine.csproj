@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Out-of-tree build of the original WinForms LaserGRBL so it can run on Linux
+    under Wine.
+
+    The sources in ../LaserGRBL are compiled unchanged; this project only
+    replaces the legacy .NET Framework MSBuild plumbing with an SDK-style
+    project that builds on Linux (the .NET Framework reference assemblies come
+    from NuGet, so no Windows, MSBuild or Visual Studio install is needed).
+
+      make build          # or: dotnet build LaserGRBL.Wine.csproj -c Release
+      ./run.sh            # -> bin/Release/net48/LaserGRBL.exe under Wine
+
+    See README.md for the Wine setup, dependencies and troubleshooting.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>LaserGRBL</RootNamespace>
+    <AssemblyName>LaserGRBL</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <ApplicationIcon>../LaserGRBL/Grafica/LaserGrbl.ico</ApplicationIcon>
+    <!--
+      PE32 (x86) by default: that is what the supported setup uses (32-bit
+      wineprefix + wine-mono x86, see https://lasergrbl.com/faq/).  An x64
+      build (-p:PlatformTarget=x64) also runs in a 64-bit prefix but is not
+      the tested path.
+    -->
+    <PlatformTarget Condition="'$(PlatformTarget)' == ''">x86</PlatformTarget>
+    <!-- dotnet's GenerateResource task cannot use BinaryFormatter -->
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <NoWarn>$(NoWarn);CS0436;CS0618;CS1591;MSB3277;NU1701;SYSLIB0014</NoWarn>
+    <BaseIntermediateOutputPath>obj/</BaseIntermediateOutputPath>
+    <RestorePackagesPath>packages/</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.XML" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Compile/EmbeddedResource/Content lists parsed from ../LaserGRBL/LaserGRBL.csproj -->
+  <Import Project="items.props" />
+
+  <ItemGroup>
+    <Content Include="../LaserGRBL/App.config">
+      <Link>LaserGRBL.exe.config</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

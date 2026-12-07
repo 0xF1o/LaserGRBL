@@ -28,6 +28,21 @@ Do you like LaserGRBL? Support development with your donation!
 - Feed overrides (for Grbl > v1.1) with easy-to-use interface
 - Support for [WiFi connection via ESP8266 WebSocket](http://lasergrbl.com/en/usage/wifi-with-esp8266/)
 
+### Running on Linux
+
+LaserGRBL is a Windows/.NET Framework application, but it can be built and run
+on Linux under Wine (32-bit prefix) without touching the Windows sources:
+
+```
+cd Linux
+make build
+./run.sh --port /dev/ttyUSB0
+```
+
+See [Linux/README.md](Linux/README.md) for dependencies, the Wine prefix setup
+(wine-mono + native gdiplus, as per the [FAQ](https://lasergrbl.com/faq/)) and
+known limitations.
+
 ### Usage
 
 * [LaserGRBL User Interface](http://lasergrbl.com/usage/user-interface/)
