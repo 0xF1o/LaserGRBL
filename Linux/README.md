@@ -1,7 +1,11 @@
 # LaserGRBL on Linux (64-bit, Wine + AppImage)
 
-Runs the **unmodified** upstream WinForms LaserGRBL on Linux, as a single-file
-AppImage.
+Runs the upstream WinForms LaserGRBL plus this fork's changes on Linux, as a
+single-file AppImage. **The Linux build and run path is the AppImage.**
+
+`make` (no target) builds it, `make run` builds and launches it. The bare
+`bin/.../LaserGRBL.exe` is only an intermediate used by the packaging script;
+do not run it with a system Wine.
 
 Prebuilt artefacts (this fork is
 [0xF1o/LaserGRBL-linux](https://github.com/0xF1o/LaserGRBL-linux)):
@@ -12,24 +16,29 @@ https://github.com/0xF1o/LaserGRBL-linux/releases
 
 ```sh
 cd Linux
-make appimage                       # -> dist/LaserGRBL-<version>+linux.<n>-x86_64.AppImage
-./dist/LaserGRBL-*-x86_64.AppImage
+make                                # = make appimage
+./dist/LaserGRBL-*-x86_64.AppImage # or: make run
 ```
+
+`make appimage` produces `dist/LaserGRBL-<version>+linux.<n>-x86_64.AppImage`.
 
 The prefix is created with the **AUTO** renderer, which selects FBO on the
 Mesa/Intel setup we test on. DIB (`--graphics dib`) was observed to render the
 main preview black there, and GDI is available as a fallback. Change it per run
 with `--graphics auto|gdi|dib|fbo` or permanently in **Settings → Graphic Mode**.
 
-For development:
+The AppImage is the only supported way to run the app. `make build` exists
+because the packaging script needs it; `make run-dev` is a diagnostic escape
+hatch and requires a system Wine **>= 10** (Wine 9 crashes on connect):
 
 ```sh
-make build          # PE32+ -> bin/Release/net48/LaserGRBL.exe
-make run ARGS="--port /dev/ttyUSB0"      # dev prefix ~/.wine-lasergrbl64
+make build
+make run-dev ARGS="--port /dev/ttyUSB0"   # system Wine >= 10 only
 ```
 
-Nothing in `../LaserGRBL` or `LaserGRBL.sln` is modified, so the Windows build
-is unaffected.
+`../LaserGRBL` is part of this fork: the Linux fixes (raster threshold fallback,
+SVG importer resource names, ...) live there and are shared with the Windows
+build.
 
 ## Why 64-bit, and why Wine >= 10
 
@@ -124,8 +133,7 @@ assembly version: 7.14.1               <- what the app shows (log, splash, crash
 * used for the AppImage filename, `X-AppImage-Version` in the `.desktop` file,
   and any future `.deb`/release asset name,
 * the assembly version is **not** touched, so the in-app version stays 7.14.1
-  and a Windows build from this tree is byte-for-byte the upstream release
-  (plus, if you apply it, the raster-import patch).
+  and a Windows build from this tree uses the same fork sources.
 
 Notes: `UrlManager.UpdateMain/UpdateMirror` are `null` in this source, so no
 updater compares versions or shows a "new version" dialog; a `+linux.N` suffix
@@ -155,8 +163,7 @@ gh release create "v${V/+linux/-linux}" dist/LaserGRBL-$V-x86_64.AppImage \
 ```
 
 If you'd rather have the app itself show a fork version, bump
-`AssemblyVersion` in `../LaserGRBL/AssemblyInfo.cs` (or add a build-time sed in
-`make prepare` plus a `git checkout` in `make unpatch`): LaserGRBL displays
+`AssemblyVersion` in `../LaserGRBL/AssemblyInfo.cs`: LaserGRBL displays
 `CurrentVersion.ToString(3)`, i.e. major.minor.build, so a revision component or
 a `+suffix` would be invisible in the UI.
 
@@ -172,8 +179,7 @@ a `+suffix` would be invisible in the UI.
 | `kill.sh` | terminates a stuck instance (`wineserver -k` on its prefix). |
 | `tools/SetGraphicMode` | helper the scripts use to write the renderer setting (`--graphics`, prefix default). |
 | `tools/wprobe` | dev helper to inspect/drive the running app from inside Wine (`list`, `children`, `click`, `hung`, `close`). |
-| `patches/*.patch` | fixes applied to `../LaserGRBL` for the duration of a build (`make prepare` / `make unpatch`). |
-| `Makefile` | `build`, `run`, `prefix`, `appimage`, `clean`, `distclean`. |
+| `Makefile` | `all`/`appimage`/`run` (supported path), `build` for packaging, `run-dev`/`prefix` for diagnostics. |
 
 Dependencies: `dotnet-sdk-8.0`, `wine` (>= 10 for the 64-bit app; the AppImage
 brings its own), `python3`, `curl`, `libfuse2` for running the AppImage, and
@@ -212,7 +218,7 @@ Not working under Wine:
 
 Logs: `<prefix>/drive_c/users/$USER/AppData/Roaming/LaserGRBL/sessionlog.txt`.
 
-## Raster import (fixed with a small patch)
+## Raster import
 
 Opening a raster image produced the *Import Raster Image* dialog with a blank
 preview and **Next disabled forever**; the main preview stayed black too. It was
@@ -232,23 +238,18 @@ neither a hang nor the renderer:
 The old 32-bit setup worked because it used **Microsoft's gdiplus.dll**
 (`winetricks gdiplus`), which implements the call.
 
-`patches/0001-threshold-without-gdiplus.patch` therefore (a) skips the
-`ImageAttributes` work when `apply == false` and (b) falls back to a per-pixel
-`LockBits` threshold when the API is missing. A nice side effect: the patched
-build also works with Wine's builtin gdiplus, no Microsoft DLL needed. The
-upstream tree stays untouched in git - `make build` applies the patch and
-`make unpatch` reverts it.
+This fork handles it in `ImageTransform.Threshold()`: it skips the
+`ImageAttributes` work when `apply == false`, and if `SetThreshold()` throws
+`NotImplementedException` it falls back to a per-pixel `LockBits` threshold
+(`ThresholdInPlace`). So the same binary works with Wine's builtin gdiplus, no
+Microsoft DLL needed.
 
 ### Does this change the Windows build?
 
 No. On Windows `ImageAttributes.SetThreshold()` works, so the `try` branch runs
-the original code path unchanged, and `ThresholdInPlace()` is unreachable dead
-code; the only real differences are that the `ImageAttributes` object is now
-disposed and that `apply == false` no longer touches it at all (same pixels,
-fewer calls). And a Windows/Visual Studio build never sees the patch anyway:
-it lives in `Linux/patches/` and is applied to the working tree only while
-`make build` runs (`make unpatch`, or `git checkout -- ../LaserGRBL`, reverts
-it - the patch is also a candidate for an upstream PR).
+the original code path unchanged; the fallback is never reached. The only real
+differences are that the `ImageAttributes` object is now disposed and that
+`apply == false` no longer touches it at all (same pixels, fewer calls).
 
 ## Disk usage
 

@@ -7,9 +7,8 @@ glob would not reproduce the Windows build.  Instead we reuse that list.
 
 The `Link` metadata matters: the files live outside this project directory, so
 without it MSBuild would drop the sub-directory from the embedded resource
-names (e.g. RasterConverter/ConvertSizeAndOptionForm.resx and
-SvgConverter/ConvertSizeAndOptionForm.resx would collide) and from the output
-layout.
+names (two converters can have a resx with the same file name) and from the
+output layout.
 """
 import os
 import xml.etree.ElementTree as ET
