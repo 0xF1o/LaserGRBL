@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # Build (if needed) and launch the 64-bit LaserGRBL under Wine.
 #
-#   ./run.sh                          # start the app
-#   ./run.sh --port /dev/ttyUSB0      # map a USB serial adapter to COM10
+#   ./run.sh                          # map all USB serial devices and start
+#   ./run.sh --list-ports             # show the /dev -> COM mapping and exit
+#   ./run.sh --port /dev/ttyUSB0      # map one device to COM10
 #   ./run.sh --port /dev/ttyUSB0:COM5 # ... or to a specific port
 #   ./run.sh --no-port                # leave the COM mapping alone
 #   ./run.sh nogl                     # extra args go to LaserGRBL
+#
+# Wine's serial layer only knows COM ports, so /dev/ttyUSB* must be exposed as
+# com* symlinks in the prefix.  Without --port every detected ttyUSB/ttyACM
+# device (by-id preferred) is mapped to COM10, COM11, ... and LaserGRBL lists
+# them normally; pick the one belonging to your laser.
 #
 # Env: WINEPREFIX (default ~/.wine-lasergrbl64), WINEDEBUG (e.g. +comm).
 set -euo pipefail
@@ -22,9 +28,10 @@ usage() {
 	cat <<EOF
 usage: $(basename "$0") [options] [lasergrbl args...]
 
-  --port DEVICE[:COMn]   expose a serial device (e.g. /dev/ttyUSB0) as COM10,
+  --port DEVICE[:COMn]   expose one serial device (e.g. /dev/ttyUSB0) as COM10,
                          or as the given COM port
   --no-port              do not touch the COM port mapping
+  --list-ports           print the detected /dev -> COM mapping and exit
   --setup                (re)create the Wine prefix and exit
   --graphics MODE        renderer: auto | gdi (nogl) | dib (swgl) | fbo
   --prefix DIR           use another WINEPREFIX
@@ -38,6 +45,7 @@ EOF
 PORT_DEV=""
 PORT_NAME=""
 no_port=0
+list_ports=0
 APP_ARGS=()
 while [[ $# -gt 0 ]]; do
 	case $1 in
@@ -52,6 +60,10 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--no-port)
 		no_port=1
+		shift
+		;;
+	--list-ports)
+		list_ports=1
 		shift
 		;;
 	--prefix)
@@ -92,9 +104,97 @@ if [[ -n $PORT_DEV && $PORT_DEV == *:* ]]; then
 	PORT_NAME=${PORT_NAME#/dev/}  # tolerate /dev/com5
 fi
 
-# COM10 by default: LaserGRBL preselects the last used port on start and this
-# is the one it remembers.
-PORT_NAME=${PORT_NAME:-com10}
+# explicit --port: COM10 by default (LaserGRBL preselects the last used one)
+[[ -n $PORT_DEV ]] && PORT_NAME=${PORT_NAME:-com10}
+
+# --- serial ports -----------------------------------------------------------
+# Wine exposes serial devices as dosdevices/comN symlinks and builds
+# HKLM\HARDWARE\DEVICEMAP\SERIALCOMM (what System.IO.Ports reports) from them.
+# A native /dev path cannot be used by the Wine-hosted app, so detect host
+# devices here and expose each one as its own COM port.
+
+# Detect USB serial devices, preferring stable by-id names, de-duplicated.
+find_usb_devices() {
+	local d real seen=" "
+	for d in /dev/serial/by-id/*; do
+		[[ -e $d ]] || continue
+		real=$(readlink -f "$d") || continue
+		case $real in /dev/ttyUSB* | /dev/ttyACM*) ;; *) continue ;; esac
+		case "$seen" in *" $real "*) continue ;; esac
+		seen="$seen$real "
+		echo "$real"
+	done
+	for d in /dev/ttyUSB* /dev/ttyACM*; do
+		[[ -e $d ]] || continue
+		real=$(readlink -f "$d") || continue
+		case "$seen" in *" $real "*) continue ;; esac
+		seen="$seen$real "
+		echo "$real"
+	done
+}
+
+PORTS_DEV=()
+PORTS_COM=()
+
+build_mapping() {
+	PORTS_DEV=()
+	PORTS_COM=()
+	if [[ -n $PORT_DEV ]]; then
+		PORTS_DEV=("$PORT_DEV")
+		PORTS_COM=("$PORT_NAME")
+		return 0
+	fi
+	[[ $no_port == 0 || $list_ports == 1 ]] || return 0
+
+	local dev n=10
+	while IFS= read -r dev; do
+		[[ -n $dev ]] || continue
+		PORTS_DEV+=("$dev")
+		PORTS_COM+=("com$n")
+		n=$((n + 1))
+	done < <(find_usb_devices)
+}
+
+map_ports() {
+	[[ ${#PORTS_DEV[@]} -gt 0 ]] || return 0
+	mkdir -p "$WINEPREFIX/dosdevices"
+
+	local i dev com l
+	for i in "${!PORTS_DEV[@]}"; do
+		dev=${PORTS_DEV[$i]}
+		com=${PORTS_COM[$i]}
+		# drop links to this device left over from an earlier assignment
+		for l in "$WINEPREFIX"/dosdevices/com*; do
+			[[ -L $l ]] || continue
+			[[ $(readlink "$l") == "$dev" ]] && rm -f "$l"
+		done
+		rm -f "$WINEPREFIX/dosdevices/$com"
+		ln -s "$dev" "$WINEPREFIX/dosdevices/$com"
+	done
+}
+
+print_mapping() {
+	local i
+	for i in "${!PORTS_DEV[@]}"; do
+		echo ">> ${PORTS_COM[$i]^^} -> ${PORTS_DEV[$i]} (select ${PORTS_COM[$i]^^} in LaserGRBL)"
+	done
+}
+
+if [[ -n $PORT_DEV && ! -e $PORT_DEV ]]; then
+	echo "error: $PORT_DEV does not exist" >&2
+	exit 1
+fi
+
+build_mapping
+
+if [[ $list_ports == 1 ]]; then
+	if [[ ${#PORTS_DEV[@]} -eq 0 ]]; then
+		echo "no /dev/ttyUSB* or /dev/ttyACM* device found"
+	else
+		print_mapping
+	fi
+	exit 0
+fi
 
 if [[ ! -f $APP ]]; then
 	if [[ -f $HERE/Makefile ]]; then
@@ -123,41 +223,12 @@ if [[ -n ${GRAPHICS:-} ]]; then
 	fi
 fi
 
-# --- serial port ------------------------------------------------------------
-# Wine exposes serial devices as dosdevices/comN symlinks and builds
-# HKLM\HARDWARE\DEVICEMAP\SERIALCOMM (what System.IO.Ports reports) from them.
-map_port() {
-	[[ -n $PORT_DEV && -n $PORT_NAME ]] || return 0
-	local dev l
-	dev=$(readlink -f "$PORT_DEV")
-	mkdir -p "$WINEPREFIX/dosdevices"
-	# drop stale links to the same device so re-plugging does not pile up
-	for l in "$WINEPREFIX"/dosdevices/com*; do
-		[[ -L $l && $(readlink -f "$l") == "$dev" ]] && rm -f "$l"
-	done
-	rm -f "$WINEPREFIX/dosdevices/${PORT_NAME,,}"
-	ln -s "$dev" "$WINEPREFIX/dosdevices/${PORT_NAME,,}"
-}
-
-# No --port given: look for the usual USB<->serial bridges of laser boards.
-if [[ -z $PORT_DEV && $no_port == 0 ]]; then
-	for cand in /dev/serial/by-id/*CH340* /dev/serial/by-id/*ch340* \
-		/dev/serial/by-id/*CP210* /dev/serial/by-id/*FTDI* \
-		/dev/serial/by-id/* /dev/ttyUSB0 /dev/ttyACM0; do
-		if [[ -e $cand ]]; then
-			PORT_DEV=$(readlink -f "$cand")
-			echo ">> auto-detected serial device $PORT_DEV"
-			break
-		fi
-	done
+if [[ ${#PORTS_DEV[@]} -eq 0 && $no_port == 0 ]]; then
+	echo "warning: no USB serial device found; use --port DEVICE if needed" >&2
 fi
 
-if [[ -n $PORT_DEV && ! -e $PORT_DEV ]]; then
-	echo "error: $PORT_DEV does not exist" >&2
-	exit 1
-fi
-
-map_port
+map_ports
+print_mapping
 
 echo ">> $APP ${APP_ARGS[*]-}"
 cd "$(dirname "$APP")"
@@ -166,14 +237,13 @@ app_pid=$!
 
 # Re-apply once the app is up: a prefix update rewrites the com* links, and
 # COMx is resolved when LaserGRBL opens the port, not at startup.
-if [[ -n $PORT_DEV ]]; then
+if [[ ${#PORTS_DEV[@]} -gt 0 ]]; then
 	for _ in $(seq 1 120); do
 		# wine rewrites argv[0] to the Windows path, so match on that
 		pgrep -f 'net48[\\/]LaserGRBL\.exe' >/dev/null 2>&1 && break
 		sleep 0.5
 	done
-	map_port
-	echo ">> ${PORT_NAME^^} -> $PORT_DEV (select ${PORT_NAME^^} in LaserGRBL)"
+	map_ports
 fi
 
 wait $app_pid

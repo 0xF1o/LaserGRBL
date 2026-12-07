@@ -112,26 +112,48 @@ obvious.
 ## Serial ports
 
 LaserGRBL talks to the board through `System.IO.Ports` → Wine's serial layer.
-Inside Wine a COM port is a symlink in `$WINEPREFIX/dosdevices`:
+Wine only exposes **COM ports**; the Wine-hosted app cannot open
+`/dev/ttyUSB0` directly. The mapping lives in `$WINEPREFIX/dosdevices`:
 
 ```
 ln -sfn /dev/ttyUSB0 ~/.local/share/lasergrbl/prefix/dosdevices/com10   # COM10
 ```
 
-`run.sh` does this for you and handles the two traps:
+`run.sh` detects the host devices and maps each one to its own COM port, so you
+are not tied to a single hard-coded COM10:
 
-* Without `--port` it auto-detects `/dev/serial/by-id/*` (CH340/CP210x/FTDI),
-  and it always maps to **COM10** by default because that is the port
-  LaserGRBL preselects on start.
+* it scans `/dev/serial/by-id/*` (stable names, CH340/CP210x/FTDI), then
+  `/dev/ttyUSB*` and `/dev/ttyACM*`, de-duplicating by real device,
+* maps them in order to **COM10, COM11, …** (one COM per device),
+* `./run.sh --list-ports` prints the mapping without creating a prefix or
+  launching the app,
+* `--port DEVICE[:COMn]` pins one device (COM10 by default),
+* `--no-port` leaves the mapping alone.
+
+Example:
+
+```sh
+$ ./run.sh --list-ports
+>> COM10 -> /dev/ttyUSB0 (select COM10 in LaserGRBL)
+>> COM11 -> /dev/ttyACM0 (select COM11 in LaserGRBL)
+```
+
+LaserGRBL lists those COM ports; select the one belonging to your laser. The
+mapping is re-applied once the app is up, because Wine rewrites `com1..com32`
+during prefix updates.
+
+Two Wine traps remain:
+
 * Wine creates `com1..com32 -> /dev/ttyS*` defaults and rewrites them during a
   prefix update. If `COMx` ends up on a device that does not exist,
-  `CreateFile("COM10")` still *succeeds* but the handle has no valid fd, so
+  `CreateFile("COMx")` still *succeeds* but the handle has no valid fd, so
   `GetCommState`/`SetupComm`/`PurgeComm` fail with `ERROR_INVALID_HANDLE` and
   the app only sees `IOException: Invalid handle` (which then crashes
-  wine-mono). `run.sh` therefore (re)maps the port right after the prefix is
-  primed and again after the app has started; the `COMx` name is resolved when
-  the port is opened, so a remap while the app runs is effective — handy after
-  re-plugging.
+  wine-mono). `run.sh` maps the detected devices before launch and again after
+  the app has started; the COM name is resolved when the port is opened, so a
+  remap while the app runs is effective — handy after re-plugging.
+* Wine 9 crashes on the first `WaitCommEvent` (see above); use the AppImage or
+  Wine >= 10.
 
 The user must be allowed to open the device: `sudo usermod -aG dialout $USER`
 (re-login afterwards).
