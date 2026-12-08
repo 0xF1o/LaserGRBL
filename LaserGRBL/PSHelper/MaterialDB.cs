@@ -113,8 +113,21 @@ namespace LaserGRBL.PSHelper
 				if (System.IO.File.Exists(UserFile))
 					user.ReadXml(UserFile);
 
-				if (System.IO.File.Exists(ServerFile))
-					server.ReadXml(ServerFile);
+				string serverFile = ServerFile;
+				if (!System.IO.File.Exists(serverFile))
+				{
+					//the stock DB is also shipped next to the exe (Windows zip, AppImage), but
+					//only the Windows setup copies it into DataPath: fall back to the bundled copy
+					string bundled = System.IO.Path.Combine(LaserGRBL.GrblCore.ExePath, "StandardMaterials.psh");
+					if (System.IO.File.Exists(bundled))
+					{
+						serverFile = bundled;
+						Logger.LogMessage("MaterialDB", "no StandardMaterials.psh in data dir, using the bundled copy");
+					}
+				}
+
+				if (System.IO.File.Exists(serverFile))
+					server.ReadXml(serverFile);
 
 				foreach (var row in user)
 					rv.Materials.ImportRow(row);
