@@ -649,6 +649,22 @@ namespace LaserGRBL
 		public GrblFile LoadedFile
 		{ get { return file; } }
 
+		public void NewProject()
+		{
+			if (!CanNewProject) return;
+
+			if (MessageBox.Show(FormsHelper.MainForm, Strings.NewProjectConfirm, Strings.NewProjectTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+				return;
+
+			Logger.LogMessage("NewProject", "Clear workspace");
+			Project.ClearSettings();
+
+			lock (this)
+			{ mSent.Clear(); } //clear command log
+
+			file.Clear(0, 0, Configuration.TableWidth, Configuration.TableHeight);
+		}
+
 		public void ReOpenFile()
 		{
 			if (CanReOpenFile)
@@ -673,7 +689,7 @@ namespace LaserGRBL
 						if (lastFN != null && System.IO.File.Exists(lastFN))
 							ofd.FileName = lastFN;
 
-						ofd.Filter = "Any supported file|*.nc;*.cnc;*.tap;*.gcode;*.ngc;*.bmp;*.png;*.jpg;*.jpeg;*.gif;*.svg;*.lps|GCODE Files|*.nc;*.cnc;*.tap;*.gcode;*.ngc|Raster Image|*.bmp;*.png;*.jpg;*.jpeg;*.gif|Vector Image (experimental)|*.svg|LaserGRBL Project|*.lps";
+						ofd.Filter = "Any supported file|*.nc;*.cnc;*.tap;*.gcode;*.ngc;*.bmp;*.png;*.jpg;*.jpeg;*.gif;*.svg;*.dxf;*.lps|GCODE Files|*.nc;*.cnc;*.tap;*.gcode;*.ngc|Raster Image|*.bmp;*.png;*.jpg;*.jpeg;*.gif|Vector Image (experimental)|*.svg|DXF Drawing|*.dxf|LaserGRBL Project|*.lps";
 						ofd.CheckFileExists = true;
 						ofd.Multiselect = false;
 						ofd.RestoreDirectory = true;
@@ -756,6 +772,30 @@ namespace LaserGRBL
 						}
 						catch (Exception ex)
 						{ Logger.LogException("SvgBmpImport", ex); }
+					}
+				}
+				else if (System.IO.Path.GetExtension(filename).ToLowerInvariant() == ".dxf") //import dxf with the same color layers dialog of svg
+				{
+					try
+					{
+						Cursor.Current = Cursors.WaitCursor;
+						SvgConverter.VectorDrawing drawing = SvgConverter.DxfReader.Read(filename);
+						Cursor.Current = Cursors.Default;
+
+						SvgConverter.SvgToGCodeForm.CreateAndShowDialog(this, filename, new SvgConverter.DxfImportSource(drawing), append);
+						UsageCounters.SvgFile++;
+					}
+					catch (SvgConverter.DxfImportException ex)
+					{
+						Cursor.Current = Cursors.Default;
+						Logger.LogMessage("DxfImport", "{0}", ex.Message);
+						System.Windows.Forms.MessageBox.Show(ex.Message, "Error", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+					}
+					catch (Exception ex)
+					{
+						Cursor.Current = Cursors.Default;
+						Logger.LogException("DxfImport", ex);
+						System.Windows.Forms.MessageBox.Show(String.Format(Strings.DxfImportError, ex.Message), "Error", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
 					}
 				}
 				else if (GCodeExtensions.Contains(System.IO.Path.GetExtension(filename).ToLowerInvariant()))  //load GCODE file
@@ -3027,6 +3067,9 @@ namespace LaserGRBL
 
 		public bool CanLoadNewFile
 		{ get { return !InProgram && !file.CheckInUse(false); } }
+
+		public bool CanNewProject
+		{ get { return CanLoadNewFile && (HasProgram || Executed > 0); } }
 
 		public bool CanSendFile
 		{ get { return IsConnected && HasProgram && IdleOrCheck && QueueEmpty && !mDoingSend; } }

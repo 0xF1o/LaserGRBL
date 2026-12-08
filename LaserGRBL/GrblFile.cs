@@ -326,7 +326,31 @@ namespace LaserGRBL
 		/// <summary>Lines of the last build that were not transformed (machine coordinates).</summary>
 		public int LastSkippedMachineLines { get; private set; }
 
-		public void LoadImportedSVG(string filename, bool append, GrblCore core, ColorFilter filter)
+		public void Clear(decimal x, decimal y, decimal x1, decimal y1)
+		{
+			SafeLoadFile(() =>
+			{
+				RiseOnFileLoading(string.Empty);
+
+				ClearList();
+
+				//restore the same fake range used at startup for manual movements
+				mRange.ResetRange();
+				mRange.UpdateXYRange(new GrblCommand.Element('X', x), new GrblCommand.Element('Y', y), false);
+				mRange.UpdateXYRange(new GrblCommand.Element('X', x1), new GrblCommand.Element('Y', y1), false);
+				mEstimatedTotalTime = TimeSpan.Zero;
+
+				RiseOnFileLoaded(string.Empty, 0);
+			});
+		}
+
+		public void LoadImportedSVG(string filename, bool append, GrblCore core, List<SvgConverter.SvgColorLayer> layers)
+		{
+			LoadImportedVector(filename, null, append, core, layers);
+		}
+
+		// source: the file already loaded (svg or dxf), null to read the svg from filename
+		public void LoadImportedVector(string filename, SvgConverter.VectorImportSource source, bool append, GrblCore core, List<SvgConverter.SvgColorLayer> layers)
         {
             SafeLoadFile(() =>
             {
@@ -344,12 +368,11 @@ namespace LaserGRBL
 
 				mRange.ResetRange();
 
-				SvgConverter.GCodeFromSVG converter = new SvgConverter.GCodeFromSVG();
-				converter.GCodeXYFeed = Settings.GetObject("GrayScaleConversion.VectorizeOptions.BorderSpeed", 1000);
-				converter.UseLegacyBezier = !Settings.GetObject($"Vector.UseSmartBezier", true);
+				if (source == null)
+					source = new SvgConverter.SvgImportSource(SvgConverter.GCodeFromSVG.ParseSvgFile(filename));
 
-				string gcode = converter.convertFromFile(filename, core, filter);
-				AddSourceLines(gcode);
+				string gcode = source.CreateGCode(core, layers);
+				AddSourceLines(gcode); //pristine text: keeps the program resizable
 
 				BuildFromSource();
 				Analyze();
@@ -1300,7 +1323,7 @@ namespace LaserGRBL
 			prevCol = col;
 		}
 
-		private List<List<Curve>> ParallelOptimizePaths(List<List<Curve>> list, double changecost)
+		internal static List<List<Curve>> ParallelOptimizePaths(List<List<Curve>> list, double changecost)
 		{
 			if (list == null || list.Count <= 1)
 				return list;
@@ -1328,7 +1351,7 @@ namespace LaserGRBL
 			return rv;
 		}
 
-		private List<List<Curve>> GetTaskJob(int threadIndex, int threadCount, List<List<Curve>> list)
+		private static List<List<Curve>> GetTaskJob(int threadIndex, int threadCount, List<List<Curve>> list)
 		{
 			int from = (threadIndex * list.Count) / threadCount;
 			int to = ((threadIndex + 1) * list.Count) / threadCount;
@@ -1338,7 +1361,7 @@ namespace LaserGRBL
 			return rv;
 		}
 
-		private List<List<Curve>> OptimizePaths(List<List<Curve>> list, double changecost)
+		private static List<List<Curve>> OptimizePaths(List<List<Curve>> list, double changecost)
 		{
 			if (list.Count <= 1)
 				return list;
