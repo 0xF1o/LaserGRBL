@@ -162,7 +162,7 @@ commit=$(git -C "$HERE/.." rev-parse --short HEAD 2>/dev/null || echo unknown)
 python3 - "$HERE/bin/Release/net48" "$winzip" "$VERSION" "$winbuild" "$commit" <<'PY'
 import os, sys, zipfile
 root, out, version, winbuild, commit = sys.argv[1:6]
-skip = {"LaserGRBL.pdb", "SetGraphicMode.exe", "SetGraphicMode.exe.config", "SetGraphicMode.pdb"}
+skip = {"LaserGRBL.pdb", "SetGraphicMode.exe", "SetGraphicMode.exe.config", "SetGraphicMode.pdb", "VERSION.txt"}
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames.sort()

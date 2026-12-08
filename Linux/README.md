@@ -179,10 +179,29 @@ assembly version: 7.14.1               <- what the app shows (log, splash, crash
 * the assembly version is **not** touched, so the in-app version stays 7.14.1
   and a Windows build from this tree uses the same fork sources.
 
-Notes: `UrlManager.UpdateMain/UpdateMirror` are `null` in this source, so no
-updater compares versions or shows a "new version" dialog; a `+linux.N` suffix
-is legal in AppImage filenames (and in SemVer/Debian-style package versions)
-but *not* in a .NET assembly version, which is why it stays package-only.
+Notes: `UrlManager.UpdateMain/UpdateMirror` are `null` in this source, so the
+*upstream* updater never runs (it would download and launch a Windows setup,
+which cannot replace a running AppImage); a `+linux.N` suffix is legal in
+AppImage filenames (and in SemVer/Debian-style package versions) but *not* in a
+.NET assembly version, which is why it stays package-only.
+
+## Update check (notify only)
+
+The build writes the package version next to the exe (`VERSION.txt`), and
+`LaserGRBL/AutoUpdate/ForkUpdate.cs` compares it with the releases of
+`0xF1o/LaserGRBL-linux` (GitHub releases API). It **only notifies**: the dialog
+offers to open the release page, nothing is downloaded or installed. The
+Windows zip carries the same file (`7.14.1+net48.N`) and uses the same check.
+
+* startup: checked when *? → Auto update → Enable auto update* is on (the
+  default); a build without `VERSION.txt` (e.g. `make run-dev` of an
+  uncommitted tree) skips the check instead of nagging,
+* *? → Auto update → Check now* always reports (including "you have the most
+  updated version" and network errors),
+* *Notify minor changes* / *Notify pre-release* control whether a new build
+  counter only (7.14.1+linux.30 → .31) and pre-releases are announced,
+* both artefacts must carry the same counter, which is why the zip is built from
+  the same tree and the marker is skipped in its own VERSION.txt.
 
 Because the number is derived from `HEAD`, the release artefact must be built
 from the **committed** tree — the counter of a build made with uncommitted

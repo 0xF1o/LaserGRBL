@@ -1523,5 +1523,77 @@ namespace LaserGRBL {
                 return ResourceManager.GetString("SettingsSplineArcToleranceInfo", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A newer release is available..
+        /// </summary>
+        internal static string ForkUpdateAvailable {
+            get {
+                return ResourceManager.GetString("ForkUpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot check for a new version. Please verify the releases page manually:.
+        /// </summary>
+        internal static string ForkUpdateCheckFailed {
+            get {
+                return ResourceManager.GetString("ForkUpdateCheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Software update.
+        /// </summary>
+        internal static string ForkUpdateTitle {
+            get {
+                return ResourceManager.GetString("ForkUpdateTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have the most updated version!.
+        /// </summary>
+        internal static string ForkUpdateUpToDate {
+            get {
+                return ResourceManager.GetString("ForkUpdateUpToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close this notification.
+        /// </summary>
+        internal static string ForkUpdateToastClose {
+            get {
+                return ResourceManager.GetString("ForkUpdateToastClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the release page.
+        /// </summary>
+        internal static string ForkUpdateToastLink {
+            get {
+                return ResourceManager.GetString("ForkUpdateToastLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is available.
+        /// </summary>
+        internal static string ForkUpdateToastText {
+            get {
+                return ResourceManager.GetString("ForkUpdateToastText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Software update.
+        /// </summary>
+        internal static string ForkUpdateToastTitle {
+            get {
+                return ResourceManager.GetString("ForkUpdateToastTitle", resourceCulture);
+            }
+        }
     }
 }

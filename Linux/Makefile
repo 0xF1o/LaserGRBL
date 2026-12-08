@@ -41,6 +41,9 @@ build: items LaserGRBL.Wine.csproj
 	# probes in the application base directory
 	$(DOTNET) build tools/SetGraphicMode/SetGraphicMode.csproj -c $(CONFIG) \
 		-p:AppOutputPath=$(CURDIR)/$(OUT) -p:OutputPath=$(CURDIR)/$(OUT)/
+	# package version next to the app: the in-app update check compares it with
+	# the releases of the fork (it never downloads anything, see ForkUpdate.cs)
+	printf 'LaserGRBL (Linux AppImage)\nFork build: %s\n' '$(VERSION)' > $(OUT)/VERSION.txt
 
 appimage:
 	./package-appimage.sh

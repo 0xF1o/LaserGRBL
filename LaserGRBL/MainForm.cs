@@ -121,6 +121,7 @@ namespace LaserGRBL
 			JogForm.SetCore(Core);
 
 			GitHub.NewVersion += GitHub_NewVersion;
+			ForkUpdate.CheckCompleted += ForkUpdate_CheckCompleted;
 
 			AssignIcons();
 			RefreshColorSchema(); //include RefreshOverride();
@@ -302,7 +303,7 @@ namespace LaserGRBL
 				UpdateTimer.Enabled = true;
 
 				if (Settings.GetObject("Auto Update", true))
-					GitHub.CheckVersion(false);
+					CheckForUpdates(false);
 
 				SuspendLayout();
 				//restore last size and position
@@ -1133,7 +1134,55 @@ namespace LaserGRBL
 		private void MnCheckNow_Click(object sender, EventArgs e)
 		{
 			questionMarkToolStripMenuItem.HideDropDown();
-			GitHub.CheckVersion(true);
+			CheckForUpdates(true);
+		}
+
+		/// <summary>
+		/// Look for a new release. This fork only *notifies* (and opens the release page):
+		/// there is nothing to download or install automatically. Builds with the upstream
+		/// update urls configured fall back to the upstream updater.
+		/// </summary>
+		private void CheckForUpdates(bool manual)
+		{
+			if (ForkUpdate.IsForkBuild)
+				ForkUpdate.CheckAsync(manual);
+			else
+				GitHub.CheckVersion(manual);
+		}
+
+		private void ForkUpdate_CheckCompleted(ForkUpdate.Result result)
+		{
+			if (InvokeRequired)
+			{
+				Invoke(new ForkUpdate.CheckCompletedDlg(ForkUpdate_CheckCompleted), result);
+				return;
+			}
+
+			if (result.Error != null)
+			{
+				if (result.Manual)
+					MessageBox.Show(this, Strings.ForkUpdateCheckFailed, Strings.ForkUpdateTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+			}
+			else if (result.HasUpdate)
+			{
+				if (result.Manual)
+				{
+					//explicitly asked: answer with a normal dialog (opens the release page)
+					if (MessageBox.Show(this, String.Format(Strings.ForkUpdateAvailable, result.Current, result.Latest), Strings.ForkUpdateTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+						Tools.Utils.OpenLink(result.PageUrl);
+				}
+				else
+				{
+					//found by the startup check: never block the app, just a toast that
+					//goes away by itself (or with its little x) and that is not shown
+					//again for a version the user already dismissed
+					UpdateToast.Notify(this, result);
+				}
+			}
+			else if (result.Manual)
+			{
+				MessageBox.Show(this, Strings.ForkUpdateUpToDate, Strings.ForkUpdateTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+			}
 		}
 
 		private void MnMaterialDB_Click(object sender, EventArgs e)

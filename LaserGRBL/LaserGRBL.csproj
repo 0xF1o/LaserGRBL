@@ -876,6 +876,8 @@
       <DependentUpon>CustomButtonForm.cs</DependentUpon>
     </Compile>
     <Compile Include="AutoUpdate\GitHub.cs" />
+    <Compile Include="AutoUpdate\ForkUpdate.cs" />
+    <Compile Include="AutoUpdate\UpdateToast.cs" />
     <Compile Include="Core\GrblCore.cs" />
     <Compile Include="CSV\CsvDictionary.cs" />
     <Compile Include="CSV\FormattedMessage.cs" />

@@ -615,4 +615,34 @@ Do you want to restart LaserGRBL and switch to software rendering?</value>
   <data name="NewProjectTT" xml:space="preserve">
     <value>New (clear loaded file, preview and command log)</value>
   </data>
+  <data name="ForkUpdateAvailable" xml:space="preserve">
+    <value>A newer release is available.
+
+Installed: {0}
+Latest: {1}
+
+The update is not installed automatically: open the release page to download the new AppImage (Linux) or Windows zip?</value>
+  </data>
+  <data name="ForkUpdateCheckFailed" xml:space="preserve">
+    <value>Cannot check for a new version. Please verify the releases page manually:
+https://github.com/0xF1o/LaserGRBL-linux/releases</value>
+  </data>
+  <data name="ForkUpdateTitle" xml:space="preserve">
+    <value>Software update</value>
+  </data>
+  <data name="ForkUpdateUpToDate" xml:space="preserve">
+    <value>You have the most updated version!</value>
+  </data>
+  <data name="ForkUpdateToastClose" xml:space="preserve">
+    <value>Close this notification</value>
+  </data>
+  <data name="ForkUpdateToastLink" xml:space="preserve">
+    <value>Open the release page</value>
+  </data>
+  <data name="ForkUpdateToastText" xml:space="preserve">
+    <value>{0} is available</value>
+  </data>
+  <data name="ForkUpdateToastTitle" xml:space="preserve">
+    <value>Software update</value>
+  </data>
 </root>
