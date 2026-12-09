@@ -771,6 +771,7 @@
     <Compile Include="GrblEmulator\Grblv11Emulator.cs" />
     <Compile Include="GrblEmulator\WebsocketEmulator.cs" />
     <Compile Include="ComWrapper\IComWrapper.cs" />
+    <Compile Include="ComWrapper\SerialPortList.cs" />
     <Compile Include="ComWrapper\LaserWebESP8266.cs" />
     <Compile Include="ComWrapper\UsbSerial.cs" />
     <Compile Include="ComWrapper\Telnet.cs" />

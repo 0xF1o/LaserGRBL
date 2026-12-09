@@ -30,7 +30,7 @@ usage: $(basename "$0") [options] [lasergrbl args...]
 
   --port DEVICE[:COMn]   expose one serial device (e.g. /dev/ttyUSB0) as COM10,
                          or as the given COM port
-  --no-port              do not touch the COM port mapping
+  --no-port              do not map or filter COM ports
   --list-ports           print the detected /dev -> COM mapping and exit
   --setup                (re)create the Wine prefix and exit
   --graphics MODE        renderer: auto | gdi (nogl) | dib (swgl) | fbo
@@ -229,6 +229,17 @@ fi
 
 map_ports
 print_mapping
+
+# Keep Wine's default COM entries out of LaserGRBL's pickers. A nonempty
+# sentinel represents an empty list (Wine may drop empty environment values).
+if [[ $no_port == 0 ]]; then
+	export LASERGRBL_COM_PORTS="-"
+	for com in "${PORTS_COM[@]}"; do
+		LASERGRBL_COM_PORTS+=";${com^^}"
+	done
+else
+	unset LASERGRBL_COM_PORTS
+fi
 
 echo ">> $APP ${APP_ARGS[*]-}"
 cd "$(dirname "$APP")"

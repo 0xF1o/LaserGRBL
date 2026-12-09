@@ -8,6 +8,7 @@ using LaserGRBL.Icons;
 using LaserGRBL.UserControls;
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace LaserGRBL
@@ -47,7 +48,7 @@ namespace LaserGRBL
             TT.SetToolTip(BtnNewProject, Strings.NewProjectTT);
 
             InitSpeedCB();
-			InitPortCB();
+			InitPortCB(ComWrapper.SerialPortList.GetPortNames());
 
 			RestoreConf();
 
@@ -97,23 +98,13 @@ namespace LaserGRBL
 			CBSpeed.EndUpdate();
 		}
 
-		private void InitPortCB() //Availabe Ports combo box
+		private void InitPortCB(string[] ports)
 		{
 			string currentport = CBPort.SelectedItem as string;
 			CBPort.BeginUpdate();
 			CBPort.Items.Clear();
 
-			foreach (string portname in System.IO.Ports.SerialPort.GetPortNames())
-			{
-				string purgename = portname;
-
-				//FIX https://github.com/arkypita/LaserGRBL/issues/31
-
-				if (!char.IsDigit(purgename[purgename.Length - 1]))
-					purgename = purgename.Substring(0, purgename.Length - 1);
-
-				CBPort.Items.Add(purgename);
-			}
+			CBPort.Items.AddRange(ports);
 
 			if (currentport != null && CBPort.Items.Contains(currentport))
 				CBPort.SelectedItem = currentport;
@@ -182,7 +173,10 @@ namespace LaserGRBL
 		void BtnConnectDisconnectClick(object sender, EventArgs e)
 		{
 			if (Core.MachineStatus == GrblCore.MacStatus.Disconnected)
-				Core.OpenCom();
+			{
+				if (!UsesSerialPort || CBPort.SelectedItem != null)
+					Core.OpenCom();
+			}
 			else if (!(Core.InProgram && System.Windows.Forms.MessageBox.Show(Strings.DisconnectAnyway, Strings.WarnMessageBoxHeader, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != System.Windows.Forms.DialogResult.Yes))
 				Core.CloseCom(true);
 
@@ -192,8 +186,8 @@ namespace LaserGRBL
 
 		void ApplyConfig()
 		{
-			if ((currentWrapper == ComWrapper.WrapperType.UsbSerial || currentWrapper == ComWrapper.WrapperType.UsbSerial2 || currentWrapper == ComWrapper.WrapperType.RJCPSerial) && CBPort.Text != null && CBSpeed.SelectedItem != null)
-				Core.Configure(currentWrapper, CBPort.Text, (int)CBSpeed.SelectedItem);
+			if (UsesSerialPort && CBPort.SelectedItem is string port && CBSpeed.SelectedItem != null)
+				Core.Configure(currentWrapper, port, (int)CBSpeed.SelectedItem);
 			else if (currentWrapper == ComWrapper.WrapperType.Telnet || currentWrapper == ComWrapper.WrapperType.LaserWebESP8266)
 				Core.Configure(currentWrapper, (string)TxtAddress.Text);
 			else if (currentWrapper == ComWrapper.WrapperType.Emulator)
@@ -224,8 +218,12 @@ namespace LaserGRBL
 		{
 			SuspendLayout();
 
-			if (!Core.IsConnected && System.IO.Ports.SerialPort.GetPortNames().Length != CBPort.Items.Count)
-				InitPortCB();
+			if (!Core.IsConnected)
+			{
+				string[] ports = ComWrapper.SerialPortList.GetPortNames();
+				if (!ports.SequenceEqual(CBPort.Items.Cast<string>()))
+					InitPortCB(ports);
+			}
 			
 			PB.Maximum = Core.ProgramTarget;
 			PB.Bars[0].Value = Core.ProgramSent;
@@ -283,8 +281,12 @@ namespace LaserGRBL
 				}
 			}
 
+			BtnConnectDisconnect.Enabled = Core.IsConnected || !UsesSerialPort || CBPort.SelectedItem != null;
 			ResumeLayout();
 		}
+
+		private bool UsesSerialPort => currentWrapper == ComWrapper.WrapperType.UsbSerial ||
+			currentWrapper == ComWrapper.WrapperType.UsbSerial2 || currentWrapper == ComWrapper.WrapperType.RJCPSerial;
 
 		private void CBPort_SelectedIndexChanged(object sender, EventArgs e)
 		{
@@ -305,7 +307,7 @@ namespace LaserGRBL
 		private void UpdateConf()
 		{
 			tableLayoutPanel4.SuspendLayout();
-			CBPort.Visible = CBSpeed.Visible = LblComPort.Visible = LblBaudRate.Visible = (currentWrapper == ComWrapper.WrapperType.UsbSerial || currentWrapper == ComWrapper.WrapperType.UsbSerial2 || currentWrapper == ComWrapper.WrapperType.RJCPSerial);
+			CBPort.Visible = CBSpeed.Visible = LblComPort.Visible = LblBaudRate.Visible = UsesSerialPort;
 			TxtAddress.Visible = LblAddress.Visible = (currentWrapper == ComWrapper.WrapperType.Telnet || currentWrapper == ComWrapper.WrapperType.LaserWebESP8266);
 			LblAddress.Text = (currentWrapper == ComWrapper.WrapperType.Telnet ? "IP:PORT" : "Socket URL");
 			TxtEmulator.Visible = LblEmulator.Visible = (currentWrapper == ComWrapper.WrapperType.Emulator);

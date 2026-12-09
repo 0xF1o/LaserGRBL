@@ -128,7 +128,7 @@ are not tied to a single hard-coded COM10:
 * `./run.sh --list-ports` prints the mapping without creating a prefix or
   launching the app,
 * `--port DEVICE[:COMn]` pins one device (COM10 by default),
-* `--no-port` leaves the mapping alone.
+* `--no-port` leaves the mapping alone and shows Wine's unfiltered COM list.
 
 Example:
 
@@ -138,9 +138,12 @@ $ ./run.sh --list-ports
 >> COM11 -> /dev/ttyACM0 (select COM11 in LaserGRBL)
 ```
 
-LaserGRBL lists those COM ports; select the one belonging to your laser. The
-mapping is re-applied once the app is up, because Wine rewrites `com1..com32`
-during prefix updates.
+LaserGRBL's connection and firmware pickers show only the ports mapped by the
+launcher, not Wine's unused default COM entries. If no device was detected,
+the list is empty. This filter is local to LaserGRBL and does not change what
+other Wine apps see. It uses the launch-time scan, so plug in a new device
+before starting the AppImage. The mapping is re-applied once the app is up,
+because Wine rewrites `com1..com32` during prefix updates.
 
 Two Wine traps remain:
 

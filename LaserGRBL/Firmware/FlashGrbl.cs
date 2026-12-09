@@ -61,17 +61,7 @@ namespace LaserGRBL
 			CbPort.BeginUpdate();
 			CbPort.Items.Clear();
 
-			foreach (string portname in System.IO.Ports.SerialPort.GetPortNames())
-			{
-				string purgename = portname;
-
-				//FIX https://github.com/arkypita/LaserGRBL/issues/31
-
-				if (!char.IsDigit(purgename[purgename.Length - 1]))
-					purgename = purgename.Substring(0, purgename.Length - 1);
-
-				CbPort.Items.Add(purgename);
-			}
+			CbPort.Items.AddRange(ComWrapper.SerialPortList.GetPortNames());
 
 			if (currentport != null && CbPort.Items.Contains(currentport))
 				CbPort.SelectedItem = currentport;
